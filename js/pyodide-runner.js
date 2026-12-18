@@ -33,9 +33,12 @@ const DATA_FILES = [
 
 let pyodide = null;
 
-function setStatus(msg) {
-  const el = document.getElementById("load-status");
-  if (el) el.textContent = msg;
+// Engine status shows in the pill on the context bar (no full-screen overlay).
+function setStatus(msg, kind = "") {
+  const text = document.getElementById("engine-text");
+  const chip = document.getElementById("engine-chip");
+  if (text) text.textContent = msg;
+  if (chip) { chip.classList.toggle("ready", kind === "ready"); chip.classList.toggle("error", kind === "error"); }
 }
 
 async function writeIntoFS(path, url) {
@@ -46,19 +49,19 @@ async function writeIntoFS(path, url) {
 }
 
 async function boot() {
-  setStatus("Loading Pyodide runtime (~5 MB)…");
+  setStatus("Loading Python runtime");
   // eslint-disable-next-line no-undef
   pyodide = await loadPyodide({
     indexURL: `https://cdn.jsdelivr.net/pyodide/v${PYODIDE_VERSION}/full/`,
   });
 
-  setStatus("Mounting Python modules…");
+  setStatus("Loading Python engine");
   pyodide.FS.mkdir("/energy");
   for (const name of PY_FILES) {
     await writeIntoFS(`/energy/${name}`, `energy/${name}`);
   }
 
-  setStatus("Mounting datasets…");
+  setStatus("Loading datasets");
   pyodide.FS.mkdir("/data");
   for (const name of DATA_FILES) {
     await writeIntoFS(`/data/${name}`, `data/${name}`);
@@ -76,8 +79,7 @@ from energy.optimizer import run_analysis
   const meta = JSON.parse(pyodide.FS.readFile("/data/_meta.json", { encoding: "utf8" }));
   window.__DATASET_META__ = meta;
 
-  setStatus("Ready.");
-  document.getElementById("loading-overlay").classList.add("hidden");
+  setStatus("Python engine ready", "ready");
   document.getElementById("generate-btn").disabled = false;
   if (window.__onPyodideReady) window.__onPyodideReady(meta);
 }
@@ -91,5 +93,5 @@ window.runAnalysis = function (inputs) {
 
 boot().catch((err) => {
   console.error(err);
-  setStatus(`Load failed: ${err.message}`);
+  setStatus(`Engine failed to load: ${err.message}`, "error");
 });

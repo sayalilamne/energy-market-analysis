@@ -91,7 +91,7 @@ Mix logic weights vary by region, scale, land, storage, and procurement preferen
 
 ## Dashboard Outputs
 
-Visualizations draw inspiration from [Google Charts](https://developers.google.com/chart/interactive/docs/basic_customizing_chart) for look & feel. Output visuals include Sankey diagrams, pie charts, line charts, Choropleth maps, and tree maps as appropriate.
+The look and feel matches the [PPA Risk Engine](https://sayalilamne.com/ppa-risk-engine/) dashboard: Raleway and Inter type, a crimson-coral-to-blue palette and thin rounded section boxes. Output visuals include Sankey diagrams, pie charts, line charts, Choropleth maps, and tree maps as appropriate.
 
 | Output | Format |
 |---|---|
@@ -121,6 +121,7 @@ Includes: Solar, Wind, Geothermal, Nuclear, Natural Gas, Coal, Diesel Generator,
 
 ## UX Features
 
-- Visualization style inspired by [Google Charts](https://developers.google.com/chart/interactive/docs/basic_customizing_chart)
-- Single-page layout: inputs and outputs on the same page with dynamic interactivity
-- Fully responsive — sidebar hides on mobile
+- Four sections on an animated section line: Instructions, Dashboard (inputs & results), Executive summary, Methodology & sources
+- Dashboard: inputs stay fixed on the left while result sections scroll, snap under the header and fade once passed
+- Page instructions sit in the info button next to each title; every result has a source/formula tooltip
+- Style and palette shared with the PPA Risk Engine; fully responsive (inputs stack above results on narrow screens)
