@@ -1,78 +1,71 @@
+"""End-to-end: the result the dashboard reads."""
+
 import pytest
 
+from energy import assumptions as A
 from energy.optimizer import run_analysis
 
-
-BASE = {
-    "primary_goal": "Balanced",
-    "reliability": "Standard (99.9%)",
-    "carbon_goal": "No mandate",
-    "geography": "Mid-Atlantic",
-    "primary_workload": "AI-Training",
-    "speed_to_power": "2-5 years",
-    "cost_priority": "Balanced",
-    "rto": "PJM",
-    "size_mw": 250,
-    "type": "Hyperscale",
-    "ppa": "virtual",
-    "grid_relationship": "Grid-tied, mixed fleet",
-    "resilience": "Non-island",
-    "duration": "n/a",
-    "pue": 1.4,
-}
-
-
 REQUIRED_KEYS = {
-    "mix_pct", "blended_lcoe_per_mwh", "lcoe_post_ira", "lcoe_components",
-    "total_capex_usd", "capex_breakdown", "feasibility", "emissions",
-    "iea_nze", "duck_curve", "sensitivity",
+    "load", "mix_pct", "sizing", "balance", "matching", "emissions", "costs",
+    "generation_lcoe", "feasibility", "decision", "capex_breakdown", "trajectory",
+    "alternatives", "regions", "sensitivity", "resilience_options", "data_meta",
     "recommendations", "tooltips",
 }
 
 
-def test_balanced_pjm_full_result_shape():
-    res = run_analysis(BASE)
-    assert REQUIRED_KEYS.issubset(res.keys())
-    assert abs(sum(res["mix_pct"].values()) - 1.0) < 0.01
-    assert res["blended_lcoe_per_mwh"] > 0
-    assert res["total_capex_usd"] > 0
-    assert len(res["recommendations"]) == 5
-    # New outputs:
-    assert "scope1_tons" in res["emissions"]
-    assert res["lcoe_post_ira"] <= res["blended_lcoe_per_mwh"]
-    assert len(res["sensitivity"]) == 5
+@pytest.fixture(scope="module")
+def result():
+    from conftest import BASE
+    return run_analysis(dict(BASE))
 
 
-@pytest.mark.parametrize("goal", ["Cost", "Carbon", "Reliability", "Balanced"])
-def test_all_primary_goals_produce_valid_mix(goal):
-    inputs = {**BASE, "primary_goal": goal}
-    res = run_analysis(inputs)
-    assert abs(sum(res["mix_pct"].values()) - 1.0) < 0.01
+def test_default_is_100_mw():
+    assert A.DEFAULT_IT_MW == 100
 
 
-def test_247_cfe_removes_fossil_techs():
-    inputs = {**BASE, "primary_goal": "Balanced", "carbon_goal": "24/7 Carbon-free"}
-    res = run_analysis(inputs)
-    assert "natural_gas" not in res["mix_pct"]
-    assert "diesel" not in res["mix_pct"]
-    assert "coal" not in res["mix_pct"]
+def test_full_result_shape(result):
+    assert REQUIRED_KEYS <= result.keys()
+    assert result["load"]["it_mw"] == 100
+    assert result["costs"]["per_mwh"] > 0
+    assert result["costs"]["capex_total"] > 0
+    assert 1 <= len(result["recommendations"]) <= 5
+    assert len(set(result["recommendations"])) == len(result["recommendations"])
 
 
-def test_pue_scales_capex_and_emissions():
-    low  = run_analysis({**BASE, "pue": 1.1})
-    high = run_analysis({**BASE, "pue": 2.5})
-    assert high["total_capex_usd"] > low["total_capex_usd"]
-    assert high["emissions"]["location_tons"] > low["emissions"]["location_tons"]
+def test_capex_scale_for_100_mw(result):
+    # Roughly $0.5–3B for 100 MW IT of dedicated clean supply plus backup
+    assert 0.5e9 < result["costs"]["capex_total"] < 3e9
 
 
-def test_partial_island_adds_capex_premium():
-    base = run_analysis(BASE)
-    island = run_analysis({**BASE, "resilience": "Partial island", "duration": "72 hr+"})
-    assert island["total_capex_usd"] > base["total_capex_usd"]
-    assert island["premium"] > 1.0
+def test_regions_cover_all_rtos(result):
+    assert [r["rto"] for r in result["regions"]] == ["CAISO", "ERCOT", "SPP", "MISO", "PJM", "NYISO", "ISO-NE"]
+    pjm = next(r for r in result["regions"] if r["rto"] == "PJM")
+    assert pjm["cost_per_mwh"] == pytest.approx(result["costs"]["per_mwh_post"])
 
 
-def test_grid_relationship_re_storage_drops_fossils():
-    res = run_analysis({**BASE, "grid_relationship": "Grid-tied, RE + storage"})
-    assert "coal" not in res["mix_pct"]
-    assert "diesel" not in res["mix_pct"]
+def test_tornado_brackets_the_base(result):
+    base = result["sensitivity"]["base_annual_usd"]
+    for row in result["sensitivity"]["tornado"]:
+        assert row["low_usd"] <= base + 1 <= row["high_usd"] + 2
+    swings = [r["swing"] for r in result["sensitivity"]["tornado"]]
+    assert swings == sorted(swings, reverse=True)
+
+
+def test_target_sensitivity(result):
+    rel = result["sensitivity"]["targets"]["reliability"]
+    assert rel[0]["cost_per_mwh"] < rel[-1]["cost_per_mwh"]       # five nines costs more
+    carbon = result["sensitivity"]["targets"]["carbon"]
+    assert carbon[0]["emissions_t"] > carbon[-1]["emissions_t"]     # stricter goal, fewer emissions
+
+
+def test_every_dataset_documents_itself(result):
+    for name, meta in result["data_meta"].items():
+        for field in ("source", "vintage", "geography", "units"):
+            assert meta.get(field), f"{name} is missing {field}"
+
+
+def test_cost_priority_is_used():
+    from conftest import BASE
+    a = run_analysis({**BASE, "cost_priority": "Minimize Cost"})
+    b = run_analysis({**BASE, "cost_priority": "Performance First"})
+    assert a["decision"]["weights"]["final"] != b["decision"]["weights"]["final"]

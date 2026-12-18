@@ -1,0 +1,20 @@
+{
+  "_meta": {
+    "title": "Average wholesale electricity price by RTO",
+    "source": "Approximate 2024 average day-ahead prices at each RTO's main hub (CAISO SP15, ERCOT North, SPP South, MISO Indiana, PJM West, NYISO statewide, ISO-NE Mass Hub)",
+    "url": "RTO market reports and EIA Wholesale Electricity Market Data",
+    "vintage": "2024",
+    "geography": "7 RTOs/ISOs (CAISO, ERCOT, SPP, MISO, PJM, NYISO, ISO-NE)",
+    "units": "$/MWh (energy only; no delivery, capacity or retail charges)",
+    "status": "illustrative — verify",
+    "notes": "Prices grid imports and exports in the system cost. Replace with RTO hub averages for the study year.",
+    "refreshed": "2026-12-17"
+  },
+  "CAISO": 38,
+  "ERCOT": 30,
+  "SPP": 26,
+  "MISO": 31,
+  "PJM": 36,
+  "NYISO": 42,
+  "ISO-NE": 41
+}

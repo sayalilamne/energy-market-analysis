@@ -1,10 +1,34 @@
 {
-  "_source": "gridstatus one-week snapshot. Seeded with avg carbon-free share by RTO.",
-  "CAISO":  {"avg_cf_share": 0.55},
-  "ERCOT":  {"avg_cf_share": 0.32},
-  "SPP":    {"avg_cf_share": 0.40},
-  "MISO":   {"avg_cf_share": 0.30},
-  "PJM":    {"avg_cf_share": 0.42},
-  "NYISO":  {"avg_cf_share": 0.58},
-  "ISO-NE": {"avg_cf_share": 0.55}
+  "_meta": {
+    "title": "Grid carbon-free share by RTO",
+    "source": "RTO fuel-mix feeds via the gridstatus Python library, 7-day sample",
+    "url": "https://github.com/kmax12/gridstatus",
+    "vintage": "Sample week (seed)",
+    "geography": "7 RTOs/ISOs (CAISO, ERCOT, SPP, MISO, PJM, NYISO, ISO-NE)",
+    "units": "fraction of generation from carbon-free sources",
+    "status": "seed",
+    "notes": "Context only (regional comparison table). Rebuild with scripts/fetch_rto_gridstatus.py, ideally over a full year.",
+    "refreshed": "2026-04-26"
+  },
+  "CAISO": {
+    "avg_cf_share": 0.55
+  },
+  "ERCOT": {
+    "avg_cf_share": 0.32
+  },
+  "SPP": {
+    "avg_cf_share": 0.4
+  },
+  "MISO": {
+    "avg_cf_share": 0.3
+  },
+  "PJM": {
+    "avg_cf_share": 0.42
+  },
+  "NYISO": {
+    "avg_cf_share": 0.58
+  },
+  "ISO-NE": {
+    "avg_cf_share": 0.55
+  }
 }

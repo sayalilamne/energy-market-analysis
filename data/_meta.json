@@ -1,12 +1,82 @@
 {
-  "nrel_atb_2024":        {"refreshed": "2026-04-19", "source": "atb.nrel.gov"},
-  "egrid_2022":           {"refreshed": "2026-04-19", "source": "epa.gov/egrid"},
-  "eia_capacity_factors": {"refreshed": "2026-04-19", "source": "eia.gov/electricity/data/eia860"},
-  "rto_hourly_sample":    {"refreshed": "2026-04-19", "source": "gridstatus"},
-  "scope1_factors":       {"refreshed": "2026-04-26", "source": "EPA emission factors hub"},
-  "iea_nze_benchmark":    {"refreshed": "2026-04-26", "source": "IEA Net Zero by 2050 Roadmap (2023)"},
-  "ira_incentives":       {"refreshed": "2026-04-26", "source": "IRS — Inflation Reduction Act §45/§48"},
-  "capex_components":     {"refreshed": "2026-04-26", "source": "NREL ATB 2024 / LBNL EMP 2024"},
-  "hourly_profiles":      {"refreshed": "2026-04-26", "source": "NREL System Advisor Model typical year"},
-  "duck_curve":           {"refreshed": "2026-04-26", "source": "CAISO OASIS / ERCOT / PJM net-load shapes"}
+  "capex_components": {
+    "title": "CapEx split by component",
+    "source": "NREL ATB 2024 cost details; LBNL Energy Markets & Policy 2024",
+    "vintage": "2024",
+    "geography": "United States",
+    "status": "illustrative",
+    "refreshed": "2026-04-26"
+  },
+  "egrid_2022": {
+    "title": "Grid emissions intensity by RTO",
+    "source": "EPA eGRID 2022, subregion total output emission rates (CO2e)",
+    "vintage": "2022 (released 2024)",
+    "geography": "eGRID subregions mapped to 7 RTOs/ISOs (CAISO, ERCOT, SPP, MISO, PJM, NYISO, ISO-NE)",
+    "status": "seed",
+    "refreshed": "2026-04-26"
+  },
+  "eia_capacity_factors": {
+    "title": "Capacity factors by technology and RTO",
+    "source": "EIA Form 860 (generators) and Form 923 (generation), 2023",
+    "vintage": "2023",
+    "geography": "7 RTOs/ISOs (CAISO, ERCOT, SPP, MISO, PJM, NYISO, ISO-NE), plants mapped to RTOs by state",
+    "status": "seed",
+    "refreshed": "2026-04-26"
+  },
+  "grid_prices": {
+    "title": "Average wholesale electricity price by RTO",
+    "source": "Approximate 2024 average day-ahead prices at each RTO's main hub (CAISO SP15, ERCOT North, SPP South, MISO Indiana, PJM West, NYISO statewide, ISO-NE Mass Hub)",
+    "vintage": "2024",
+    "geography": "7 RTOs/ISOs (CAISO, ERCOT, SPP, MISO, PJM, NYISO, ISO-NE)",
+    "status": "illustrative — verify",
+    "refreshed": "2026-12-17"
+  },
+  "hourly_profiles": {
+    "title": "Typical-year hourly output shapes",
+    "source": "NREL PVWatts (solar) and WIND Toolkit (wind), synthesized typical-year shapes",
+    "vintage": "Typical meteorological year",
+    "geography": "One U.S.-average shape per technology",
+    "status": "illustrative",
+    "refreshed": "2026-04-26"
+  },
+  "iea_nze_benchmark": {
+    "title": "Net-zero power-sector intensity path",
+    "source": "IEA Net Zero Roadmap (2023 update), advanced-economy electricity emissions intensity, interpolated",
+    "vintage": "2023",
+    "geography": "Advanced economies",
+    "status": "seed — verify",
+    "refreshed": "2026-04-26"
+  },
+  "ira_incentives": {
+    "title": "Federal clean-electricity tax credits",
+    "source": "Inflation Reduction Act §45Y/§48E/§45U as amended by the 2025 budget reconciliation law (P.L. 119-21, 4 July 2025)",
+    "vintage": "2025",
+    "geography": "United States",
+    "status": "policy summary — confirm with tax counsel",
+    "refreshed": "2026-12-17"
+  },
+  "nrel_atb_2024": {
+    "title": "Technology cost and performance",
+    "source": "NREL Annual Technology Baseline (ATB) 2024, Moderate scenario, 2024 cost year",
+    "vintage": "2024",
+    "geography": "United States (national averages)",
+    "status": "seed",
+    "refreshed": "2026-04-26"
+  },
+  "rto_hourly_sample": {
+    "title": "Grid carbon-free share by RTO",
+    "source": "RTO fuel-mix feeds via the gridstatus Python library, 7-day sample",
+    "vintage": "Sample week (seed)",
+    "geography": "7 RTOs/ISOs (CAISO, ERCOT, SPP, MISO, PJM, NYISO, ISO-NE)",
+    "status": "seed",
+    "refreshed": "2026-04-26"
+  },
+  "scope1_factors": {
+    "title": "On-site combustion emission factors",
+    "source": "EPA GHG Emission Factors Hub (2024) with EIA AEO 2024 heat rates",
+    "vintage": "2024",
+    "geography": "United States",
+    "status": "seed",
+    "refreshed": "2026-04-26"
+  }
 }

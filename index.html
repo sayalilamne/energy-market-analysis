@@ -19,8 +19,8 @@
     <div class="wrap">
       <div>
         <h1>Data Center Energy Mix &amp; Infrastructure Strategy&nbsp;- Dashboard</h1>
-        <p class="sub"><span data-size>250</span> MW Bring-Your-Own-Generation data center, U.S. grid</p>
-        <p class="lede">A decision-making tool for the energy team to optimize the energy mix for the BYOG of a <span data-size>250</span>&nbsp;MW data center.</p>
+        <p class="sub"><span data-size>100</span> MW Bring-Your-Own-Generation data center, U.S. grid</p>
+        <p class="lede">A decision-making tool for the energy team to optimize the energy mix for the BYOG of a <span data-size>100</span>&nbsp;MW data center.</p>
       </div>
       <img class="mark" src="img/logo.svg" alt="" width="128" height="128" />
     </div>
@@ -49,20 +49,20 @@
         <h2 id="h-instructions">How to use it</h2>
         <ol class="how">
           <li><h3>Open the dashboard</h3><p>Go to <b>Dashboard</b>. The inputs sit on the left and stay in view while the results scroll on the right. The Generate button unlocks when the pill at the top says <b>Python engine ready</b>.</p></li>
-          <li><h3>Describe the site</h3><p>Set the <b>data center size</b>, type, workload and <b>PUE</b>, then pick the <b>RTO / ISO</b> and geography where it will connect.</p></li>
+          <li><h3>Describe the site</h3><p>Set the <b>data center size</b> (100 MW by default) and <b>PUE</b>, then pick the <b>RTO / ISO</b> and geography where it will connect. Each run analyses one fixed capacity.</p></li>
           <li><h3>Set the goals</h3><p>Choose the primary goal, reliability target, <b>carbon goal</b>, speed to power, PPA willingness, grid relationship and resilience mode.</p></li>
-          <li><h3>Generate the mix</h3><p>Click <b>Generate Optimal Energy Mix</b>. The engine builds the generation mix and prices it: LCOE, CapEx, Scope 1 and 2 emissions and an interconnection feasibility check.</p></li>
-          <li><h3>Explore the results</h3><p>Twelve charts cover the <b>mix and emissions</b>, <b>cost and trade-offs</b>, and <b>timing and policy</b>. Hover any <b>i</b> button to see the source, formula and assumptions behind a number.</p></li>
+          <li><h3>Generate the mix</h3><p>Click <b>Generate Optimal Energy Mix</b>. <b>Hard constraints</b> remove what cannot work, a <b>weighted decision matrix</b> scores the rest, and the mix is sized in MW, balanced hour by hour and priced.</p></li>
+          <li><h3>Explore the results</h3><p>Results cover the <b>decision</b>, <b>mix and hourly matching</b>, a <b>regional comparison</b>, <b>cost trade-offs</b> and <b>sensitivity</b>. Hover any <b>i</b> button to see the source, formula and assumptions behind a number.</p></li>
           <li><h3>Share the decision</h3><p>The <b>Executive summary</b> turns the current run into a one-page brief. <b>Methodology &amp; sources</b> lists every formula, dataset and limitation.</p></li>
         </ol>
       </div>
       <div class="card facts-card">
         <dl class="facts">
-          <div><dt>Site</dt><dd>100 to 1,000 MW IT load<br />Enterprise to hyperscale</dd></div>
+          <div><dt>Site</dt><dd>100 MW IT by default<br />One fixed capacity per run</dd></div>
           <div><dt>Markets</dt><dd>7 RTOs / ISOs<br />CAISO to ISO-NE</dd></div>
-          <div><dt>Technologies</dt><dd>9 options, from solar<br />and wind to nuclear and BESS</dd></div>
-          <div><dt>Cost basis</dt><dd>NREL ATB 2024, 7% rate<br />pre- and post-IRA LCOE</dd></div>
-          <div><dt>Carbon</dt><dd>EPA eGRID 2022<br />Scope 1, Scope 2 dual reporting</dd></div>
+          <div><dt>Technologies</dt><dd>6 generation options<br />plus batteries and backup</dd></div>
+          <div><dt>Cost basis</dt><dd>NREL ATB 2024, 7% rate<br />before and after tax credits</dd></div>
+          <div><dt>Carbon</dt><dd>EPA eGRID 2022<br />annual and hourly matching</dd></div>
         </dl>
       </div>
       <div class="grid g-2 conventions">
@@ -73,10 +73,10 @@
         <div class="card">
           <h3>Reading the numbers</h3>
           <ul class="plain">
-            <li>LCOE is the mix-weighted levelized cost per MWh, before and after IRA tax credits.</li>
-            <li>CapEx scales with total site load: IT load × PUE.</li>
-            <li>Scope 2 is shown both location-based (grid average) and market-based (after carbon-free supply).</li>
-            <li>The mix is a rules-based starting point for screening, not a final design.</li>
+            <li>System cost is the all-in cost per MWh consumed: generation, batteries, backup, grid top-up and exports, before and after tax credits.</li>
+            <li>Mix shares are shares of annual energy. Capacity in MW is larger for low-capacity-factor resources such as solar.</li>
+            <li>Annual matching counts clean MWh over the year; hourly (24/7) matching only counts clean energy used in the same hour.</li>
+            <li>Results are for one fixed site size, at full load all year: a screening view, not a final design.</li>
           </ul>
         </div>
       </div>
@@ -95,15 +95,15 @@
     <section class="page" id="page-dashboard" aria-labelledby="h-dashboard">
       <div class="page-head">
         <div class="eyebrow">Dashboard</div>
-        <h2 class="page-title" id="h-dashboard">Set the criteria, generate the optimal energy mix<span class="info title-info" tabindex="0" role="note" aria-label="Configure the 14 criteria on the left, then click Generate Optimal Energy Mix. The Python engine builds the mix, prices it with NREL ATB 2024, measures emissions with EPA eGRID 2022 and checks the interconnection queue. Results update on the right; hover any i button for the source and formula." data-tip="Configure the 14 criteria on the left, then click Generate Optimal Energy Mix. The Python engine builds the mix, prices it with NREL ATB 2024, measures emissions with EPA eGRID 2022 and checks the interconnection queue. Results update on the right; hover any i button for the source and formula."></span></h2>
+        <h2 class="page-title" id="h-dashboard">Set the criteria, generate the optimal energy mix<span class="info title-info" tabindex="0" role="note" aria-label="Set the site and criteria on the left, then click Generate. Hard constraints remove technologies that cannot work; a weighted decision matrix scores the rest; the chosen mix is sized in MW, balanced hour by hour, priced and compared across goals, regions and sensitivities. Hover any i button for the source and formula." data-tip="Set the site and criteria on the left, then click Generate. Hard constraints remove technologies that cannot work; a weighted decision matrix scores the rest; the chosen mix is sized in MW, balanced hour by hour, priced and compared across goals, regions and sensitivities. Hover any i button for the source and formula."></span></h2>
       </div>
 
       <div class="grid g-side">
         <!-- LEFT: INPUTS, fixed in view -->
         <aside class="card sticky inputs-card" id="inputs-card">
-          <h2>Decision matrix</h2><p class="sub">BYOG criteria for the site</p>
+          <h2>Site and criteria</h2><p class="sub">One fixed data-center capacity per run</p>
           <form id="decision-form">
-            <fieldset class="control"><legend><span class="n">1</span>Primary goal <span class="info" tabindex="0" data-tip="Sets the starting mix. Cost leans on gas and wind; Carbon on solar, wind, nuclear, geothermal and hydro; Reliability on nuclear, gas and storage; Balanced spreads across seven technologies.">i</span></legend>
+            <fieldset class="control"><legend><span class="n">1</span>Primary goal <span class="info" tabindex="0" data-tip="Sets the starting weights of the decision matrix. Cost: 50% cost. Carbon: 50% carbon. Reliability: 50% firm capacity. Balanced: 25% each for cost, carbon and firmness.">i</span></legend>
               <div class="options">
                 <label><input type="radio" name="primary_goal" value="Cost">Cost</label>
                 <label><input type="radio" name="primary_goal" value="Carbon">Carbon</label>
@@ -112,7 +112,7 @@
               </div>
             </fieldset>
 
-            <fieldset class="control"><legend><span class="n">2</span>Energy reliability</legend>
+            <fieldset class="control"><legend><span class="n">2</span>Energy reliability <span class="info" tabindex="0" data-tip="Soft preference: High adds 5 points of weight to firm capacity, five nines adds 10. Also sizes backup generation: N+1 (115% of load), N+2 (130%) or 2N (200%).">i</span></legend>
               <div class="options">
                 <label><input type="radio" name="reliability" value="Standard (99.9%)" checked>Standard 99.9%</label>
                 <label><input type="radio" name="reliability" value="High (99.99%)">High 99.99%</label>
@@ -120,7 +120,7 @@
               </div>
             </fieldset>
 
-            <fieldset class="control"><legend><span class="n">3</span>Carbon goal <span class="info" tabindex="0" data-tip="24/7 carbon-free removes natural gas, diesel and coal from the mix and rescales the rest.">i</span></legend>
+            <fieldset class="control"><legend><span class="n">3</span>Carbon goal <span class="info" tabindex="0" data-tip="Hard constraint: annual net-zero and 24/7 both exclude fossil generation. Annual net-zero counts clean MWh over the year; 24/7 targets 90% of load matched in the same hour and sizes more batteries.">i</span></legend>
               <div class="options">
                 <label><input type="radio" name="carbon_goal" value="No mandate" checked>No mandate</label>
                 <label><input type="radio" name="carbon_goal" value="Annual Net-Zero">Annual net-zero</label>
@@ -128,7 +128,7 @@
               </div>
             </fieldset>
 
-            <fieldset class="control"><legend><span class="n">4</span>Geography</legend>
+            <fieldset class="control"><legend><span class="n">4</span>Geography <span class="info" tabindex="0" data-tip="Should match the RTO / ISO. The results use the RTO's data; a mismatch is flagged in the recommendations.">i</span></legend>
               <div class="options">
                 <label><input type="radio" name="geography" value="Pacific Northwest">Pacific Northwest</label>
                 <label><input type="radio" name="geography" value="Mid-Atlantic" checked>Mid-Atlantic</label>
@@ -137,16 +137,16 @@
               </div>
             </fieldset>
 
-            <fieldset class="control"><legend><span class="n">5</span>Primary workload</legend>
+            <fieldset class="control"><legend><span class="n">5</span>Primary workload <span class="info" tabindex="0" data-tip="Recorded for the brief. It does not change the numbers: every workload is modelled as a flat load at full IT capacity.">i</span></legend>
               <div class="options">
-                <label><input type="radio" name="primary_workload" value="AI-Training" checked>AI training</label>
-                <label><input type="radio" name="primary_workload" value="AI-Inference">AI inference</label>
-                <label><input type="radio" name="primary_workload" value="Mixed-Cloud">Mixed cloud</label>
-                <label><input type="radio" name="primary_workload" value="Financial-HFT">Financial / HFT</label>
+                <label><input type="radio" name="primary_workload" value="AI Training" checked>AI training</label>
+                <label><input type="radio" name="primary_workload" value="AI Inference">AI inference</label>
+                <label><input type="radio" name="primary_workload" value="Mixed Cloud">Mixed cloud</label>
+                <label><input type="radio" name="primary_workload" value="Financial / HFT">Financial / HFT</label>
               </div>
             </fieldset>
 
-            <fieldset class="control"><legend><span class="n">6</span>Speed to power <span class="info" tabindex="0" data-tip="Compared with the RTO's typical interconnection queue wait (LBNL Queued Up) to set the feasibility flag.">i</span></legend>
+            <fieldset class="control"><legend><span class="n">6</span>Speed to power <span class="info" tabindex="0" data-tip="Hard constraint: removes technologies whose lead time is longer (solar 1.5, gas 2, wind 2.5, hydro and geothermal 4, nuclear 6 years). Also compared with the RTO's typical interconnection wait (LBNL Queued Up).">i</span></legend>
               <div class="options">
                 <label><input type="radio" name="speed_to_power" value="<2 years">&lt; 2 years</label>
                 <label><input type="radio" name="speed_to_power" value="2-5 years" checked>2 to 5 years</label>
@@ -154,7 +154,7 @@
               </div>
             </fieldset>
 
-            <fieldset class="control"><legend><span class="n">7</span>Cost priority</legend>
+            <fieldset class="control"><legend><span class="n">7</span>Cost priority <span class="info" tabindex="0" data-tip="Soft preference: Minimize cost adds 10 points of weight to cost; Performance first adds 10 points to firm capacity.">i</span></legend>
               <div class="options">
                 <label><input type="radio" name="cost_priority" value="Minimize Cost">Minimize cost</label>
                 <label><input type="radio" name="cost_priority" value="Balanced" checked>Balanced</label>
@@ -162,7 +162,7 @@
               </div>
             </fieldset>
 
-            <fieldset class="control"><legend><span class="n">8</span>RTO / ISO <span class="info" tabindex="0" data-tip="Sets regional capacity factors, grid emissions intensity (eGRID), the net-load shape and the interconnection queue.">i</span></legend>
+            <fieldset class="control"><legend><span class="n">8</span>RTO / ISO <span class="info" tabindex="0" data-tip="Sets regional capacity factors (EIA), grid intensity (eGRID), wholesale price, resource availability and the interconnection wait.">i</span></legend>
               <select name="rto" aria-label="RTO / ISO">
                 <option value="CAISO">CAISO</option>
                 <option value="ERCOT">ERCOT</option>
@@ -174,12 +174,12 @@
               </select>
             </fieldset>
 
-            <fieldset class="control"><legend><span class="n">9</span>Data center size <span class="info" tabindex="0" data-tip="IT load in MW. Total site load = IT load × PUE.">i</span><output id="size-readout">250 MW</output></legend>
-              <input type="range" name="size_mw" min="100" max="1000" step="25" value="250" id="size-slider" aria-label="Data center size in MW" />
-              <div class="range-marks"><span>100</span><span>550</span><span>1,000</span></div>
+            <fieldset class="control"><legend><span class="n">9</span>Data center size <span class="info" tabindex="0" data-tip="IT capacity in MW (default 100 MW). Each run analyses one fixed capacity, drawn as a flat load of IT × PUE in every hour. Phased build-out is not modelled.">i</span><output id="size-readout">100 MW</output></legend>
+              <input type="range" name="size_mw" min="50" max="1000" step="25" value="100" id="size-slider" aria-label="Data center IT capacity in MW" />
+              <div class="range-marks"><span>50</span><span>500</span><span>1,000</span></div>
             </fieldset>
 
-            <fieldset class="control"><legend><span class="n">10</span>Type of data center</legend>
+            <fieldset class="control"><legend><span class="n">10</span>Type of data center <span class="info" tabindex="0" data-tip="Recorded for the brief. Size and PUE, not type, drive the numbers.">i</span></legend>
               <div class="options">
                 <label><input type="radio" name="type" value="Enterprise">Enterprise</label>
                 <label><input type="radio" name="type" value="Colocation">Colocation</label>
@@ -187,7 +187,7 @@
               </div>
             </fieldset>
 
-            <fieldset class="control"><legend><span class="n">11</span>PPA willingness</legend>
+            <fieldset class="control"><legend><span class="n">11</span>PPA willingness <span class="info" tabindex="0" data-tip="Hard constraint: None limits supply to resources built on site (solar and gas). Virtual and physical PPAs reach every technology; on-site supply also lowers location-based Scope 2.">i</span></legend>
               <div class="options">
                 <label><input type="radio" name="ppa" value="virtual" checked>Virtual</label>
                 <label><input type="radio" name="ppa" value="physical">Physical</label>
@@ -195,7 +195,7 @@
               </div>
             </fieldset>
 
-            <fieldset class="control"><legend><span class="n">12</span>Grid relationship <span class="info" tabindex="0" data-tip="RE + storage lifts solar, wind, BESS and hydro by 30% and drops coal and diesel. Gas bridge lifts gas and BESS by 30% and drops coal. Mixed fleet leaves the mix as is.">i</span></legend>
+            <fieldset class="control"><legend><span class="n">12</span>Grid relationship <span class="info" tabindex="0" data-tip="Soft preference: RE + storage multiplies the solar, wind and hydro scores by 1.3 and adds batteries (15% of load); gas bridge multiplies the gas score by 1.3; mixed fleet changes nothing.">i</span></legend>
               <div class="options">
                 <label><input type="radio" name="grid_relationship" value="Grid-tied, RE + storage">RE + storage</label>
                 <label><input type="radio" name="grid_relationship" value="Grid-tied, mixed fleet" checked>Mixed fleet</label>
@@ -203,7 +203,7 @@
               </div>
             </fieldset>
 
-            <fieldset class="control"><legend><span class="n">13</span>Resilience mode <span class="info" tabindex="0" data-tip="Partial island sizes BESS to 20%, 40% or 65% of the mix for 4, 24 or 72+ hours of backup and adds a 10%, 22% or 40% CapEx premium.">i</span></legend>
+            <fieldset class="control"><legend><span class="n">13</span>Resilience mode <span class="info" tabindex="0" data-tip="Partial island sizes a 4-hour battery to the full facility load and adds a microgrid premium of 10%, 22% or 40% on battery and backup CapEx for 4, 24 or 72+ hours.">i</span></legend>
               <div class="options">
                 <label><input type="radio" name="resilience" value="Non-island" checked>Non-island</label>
                 <label><input type="radio" name="resilience" value="Partial island">Partial island</label>
@@ -218,9 +218,9 @@
               </div>
             </fieldset>
 
-            <fieldset class="control"><legend><span class="n">14</span>PUE <span class="info" tabindex="0" data-tip="Power usage effectiveness: total facility power ÷ IT power. It scales total site load, CapEx and emissions.">i</span><output id="pue-readout">1.40</output></legend>
-              <input type="range" name="pue" min="1.0" max="3.0" step="0.05" value="1.4" id="pue-slider" aria-label="PUE" />
-              <div class="range-marks"><span>1.0</span><span>2.0</span><span>3.0</span></div>
+            <fieldset class="control"><legend><span class="n">14</span>PUE <span class="info" tabindex="0" data-tip="Power usage effectiveness: facility power ÷ IT power. Facility load = IT capacity × PUE; it scales energy, capacity, cost and emissions.">i</span><output id="pue-readout">1.40</output></legend>
+              <input type="range" name="pue" min="1.05" max="2.0" step="0.05" value="1.4" id="pue-slider" aria-label="PUE" />
+              <div class="range-marks"><span>1.05</span><span>1.5</span><span>2.0</span></div>
             </fieldset>
 
             <div class="generate">
@@ -240,79 +240,116 @@
             <div class="card">
               <div class="card-head"><div><h2>Headline results</h2><p class="sub" id="headline-sub">For the current criteria</p></div></div>
               <div class="tiles" id="summary-cards"></div>
+              <p class="callout" id="fixed-note"></p>
             </div>
 
-            <!-- ESSENTIALS -->
-            <div class="group"><span class="eyebrow">Mix &amp; emissions</span></div>
+            <div class="group"><span class="eyebrow">Decision</span></div>
+            <div class="grid g-2">
+              <div class="card span-2">
+                <h2>Weighted decision matrix <span class="info" tabindex="0" data-tip="Each eligible technology is scored 0 to 1 on five criteria. Score = Σ weight × criterion score (× grid-relationship multiplier). Energy share ∝ score³, and shares under 5% are dropped.">i</span></h2>
+                <p class="sub">Criterion scores (0 to 1) × transparent weights → energy share</p>
+                <div class="table-wrap"><table class="dm" id="dm-table"></table></div>
+                <p class="note" id="dm-how"></p>
+              </div>
+              <div class="card">
+                <h2>Hard constraints</h2><p class="sub">Pass or fail, applied before any scoring</p>
+                <ul class="plain checks" id="hard-list"></ul>
+              </div>
+              <div class="card">
+                <h2>Soft preferences</h2><p class="sub">Criterion weights: goal baseline and after your preferences</p>
+                <div id="chart-weights" class="chart short"></div>
+                <p class="note" id="soft-list"></p>
+              </div>
+            </div>
+
+            <div class="group"><span class="eyebrow">Mix &amp; matching</span></div>
             <div class="grid g-2">
               <div class="card">
-                <h2>RTO footprint</h2><p class="sub">States served by the selected RTO / ISO</p>
-                <div id="chart-map" class="chart"></div>
-                <div class="cite">EPA eGRID 2022 · ISO/RTO service-territory maps</div>
-              </div>
-              <div class="card">
-                <div class="card-head"><div><h2>Energy mix</h2><p class="sub">Share of supply by technology; inner ring is carbon-free vs fossil</p></div>
-                  <div class="seg" id="mix-toggle" role="group" aria-label="Mix chart type"><button class="active" data-mode="donut">Donut</button><button data-mode="sankey">Sankey</button></div>
+                <div class="card-head"><div><h2>Energy mix</h2><p class="sub" id="mix-sub">Share of annual energy by technology</p></div>
+                  <div class="seg" id="mix-toggle" role="group" aria-label="Energy or capacity"><button class="active" data-mode="energy">Energy</button><button data-mode="capacity">Capacity</button></div>
                 </div>
                 <div id="chart-mix" class="chart"></div>
-                <div class="cite">Mix optimizer (rules) · NREL ATB 2024</div>
+                <div class="cite">Decision matrix · EIA 860/923 capacity factors</div>
+              </div>
+              <div class="card">
+                <div class="card-head"><div><h2>An average day</h2><p class="sub">Supply and load by hour, MW</p></div>
+                  <div class="seg" id="day-toggle" role="group" aria-label="Month"><button data-mode="0">Jan</button><button data-mode="3">Apr</button><button class="active" data-mode="6">Jul</button><button data-mode="9">Oct</button></div>
+                </div>
+                <div id="chart-day" class="chart tall"></div>
+                <div class="cite">NREL typical-year profiles scaled to regional capacity factors</div>
               </div>
               <div class="card span-2">
-                <h2>Scope 2 trajectory vs IEA Net Zero</h2><p class="sub">Market-based Scope 2, assuming the grid decarbonizes 3% a year, against the IEA Net Zero intensity path at this site's load</p>
+                <h2>Annual vs hourly carbon-free matching <span class="info" id="match-info" tabindex="0" data-tip="">i</span></h2>
+                <p class="sub" id="match-sub">Share of each hour's load met by carbon-free energy, by month and hour</p>
+                <div id="chart-match" class="chart"></div>
+                <p class="note" style="margin-top:10px"><b>Somewhat optimistic.</b> The balance uses one average day per month, which smooths out multi-day calm or cloudy spells. Matching across all 8,760 real hours would be lower, especially for wind and solar.</p>
+                <div class="cite">Hourly energy balance over 12 representative days</div>
+              </div>
+              <div class="card span-2">
+                <h2>Carbon intensity vs IEA net-zero path</h2><p class="sub">lb CO₂e per MWh consumed, as the grid decarbonizes 3% a year: hourly and annual accounting</p>
                 <div id="chart-trajectory" class="chart short"></div>
-                <div class="cite">EPA eGRID 2022 · IEA Net Zero by 2050 Roadmap (2023)</div>
+                <div class="cite">EPA eGRID 2022 · IEA Net Zero Roadmap (2023)</div>
               </div>
             </div>
 
-            <!-- ADVANCED -->
+            <div class="group"><span class="eyebrow">Regional comparison</span></div>
+            <div class="grid g-2">
+              <div class="card">
+                <h2>System cost by region</h2><p class="sub">The same criteria run in each RTO / ISO, $/MWh after credits</p>
+                <div id="chart-map" class="chart"></div>
+                <div class="cite">Engine re-run per RTO · EPA eGRID 2022 · EIA 860/923</div>
+              </div>
+              <div class="card">
+                <h2>Energy mix by region</h2><p class="sub">Share of annual energy the decision matrix picks in each RTO</p>
+                <div id="chart-regions" class="chart"></div>
+                <div class="cite">Engine re-run per RTO</div>
+              </div>
+              <div class="card span-2">
+                <h2>Regional scorecard</h2><p class="sub">Cost, matching and emissions for this site in every region</p>
+                <div class="table-wrap"><table id="region-table"></table></div>
+              </div>
+            </div>
+
             <div class="group"><span class="eyebrow">Cost &amp; trade-offs</span></div>
             <div class="grid g-2">
               <div class="card">
-                <div class="card-head"><div><h2>LCOE waterfall</h2><p class="sub">Blended $/MWh by cost component</p></div>
-                  <div class="seg" id="lcoe-toggle" role="group" aria-label="IRA view"><button class="active" data-mode="pre">Pre-IRA</button><button data-mode="post">Post-IRA</button></div>
+                <div class="card-head"><div><h2>Cost of supply</h2><p class="sub">$/MWh consumed, by component</p></div>
+                  <div class="seg" id="cost-toggle" role="group" aria-label="Tax credits"><button class="active" data-mode="pre">Before credits</button><button data-mode="post">After credits</button></div>
                 </div>
                 <div id="chart-waterfall" class="chart"></div>
-                <div class="cite">NREL ATB 2024 · IRS IRA §45/§48</div>
+                <div class="cite">NREL ATB 2024 · RTO wholesale prices · federal tax credits (2025 law)</div>
               </div>
               <div class="card">
-                <h2>Reliability vs cost</h2><p class="sub">Your mix against illustrative archetype mixes and their Pareto frontier</p>
+                <h2>Goal trade-offs</h2><p class="sub">Cost against hourly carbon-free share when only the primary goal changes</p>
                 <div id="chart-pareto" class="chart"></div>
-                <div class="cite">NREL ATB 2024 LCOE · Uptime Institute reliability classes</div>
+                <div class="cite">Engine re-run for each primary goal</div>
               </div>
               <div class="card">
-                <h2>CapEx build-up</h2><p class="sub">Capital cost by technology and component, $M</p>
+                <h2>CapEx build-up</h2><p class="sub">Capital cost by asset and component, $M</p>
                 <div id="chart-capex" class="chart"></div>
                 <div class="cite">NREL ATB 2024 · LBNL Energy Markets &amp; Policy 2024</div>
               </div>
               <div class="card">
-                <h2>Capacity factor by hour and month</h2><p class="sub" id="heatmap-sub">Typical-year profile of the mix's main renewable</p>
-                <div id="chart-heatmap" class="chart"></div>
-                <div class="cite">NREL System Advisor Model · EIA Form 860/923</div>
-              </div>
-              <div class="card span-2">
-                <h2>Island mode: CapEx premium and storage sizing</h2><p class="sub">What each backup duration adds to capital cost and battery size</p>
-                <div id="chart-island" class="chart short"></div>
-                <div class="cite">NREL Storage Futures Study · LBNL microgrid case studies</div>
+                <h2>Island mode options</h2><p class="sub">Resilience CapEx and system cost for each backup duration</p>
+                <div id="chart-island" class="chart"></div>
+                <div class="cite">Engine re-run · illustrative microgrid premiums</div>
               </div>
             </div>
 
-            <!-- SIGNATURE -->
-            <div class="group"><span class="eyebrow">Timing &amp; policy</span></div>
+            <div class="group"><span class="eyebrow">Sensitivity</span></div>
             <div class="grid g-2">
-              <div class="card">
-                <h2>Duck curve overlay</h2><p class="sub">A July day: RTO demand, on-site renewables and what is left for the grid</p>
-                <div id="chart-duck" class="chart"></div>
-                <div class="cite">CAISO OASIS · ERCOT/PJM net-load shapes</div>
-              </div>
-              <div class="card">
-                <h2>What moves the LCOE</h2><p class="sub">Change in blended $/MWh when one input moves by about one standard deviation</p>
-                <div id="chart-tornado" class="chart"></div>
-                <div class="cite">NREL ATB 2024 uncertainty ranges · in-house elasticity model</div>
-              </div>
               <div class="card span-2">
-                <h2>IRA incentive delta</h2><p class="sub">Blended LCOE before and after §45 PTC and §48 ITC credits</p>
-                <div id="chart-ira" class="chart short"></div>
-                <div class="cite">IRS Inflation Reduction Act §45 PTC and §48 ITC</div>
+                <h2>What moves the annual cost</h2><p class="sub" id="tornado-sub">Change in annual cost after credits when one driver moves, with the portfolio held fixed</p>
+                <div id="chart-tornado" class="chart"></div>
+                <div class="cite">Engine re-run at each low and high value</div>
+              </div>
+              <div class="card">
+                <h2>Reliability target</h2><p class="sub">System cost and emissions at each reliability level</p>
+                <div id="chart-sens-rel" class="chart"></div>
+              </div>
+              <div class="card">
+                <h2>Carbon target</h2><p class="sub">System cost and emissions at each carbon goal</p>
+                <div id="chart-sens-carbon" class="chart"></div>
               </div>
             </div>
 
@@ -371,55 +408,54 @@
       </div>
       <div class="grid g-2">
         <div class="card">
-          <h2>How the mix is built</h2><p class="sub">A transparent rules engine, applied in order</p>
+          <h2>How the decision is made</h2><p class="sub">Constraints first, then a weighted matrix</p>
           <ol class="prose">
-            <li><b>Start</b> from a base mix for the primary goal (Cost, Carbon, Reliability or Balanced).</li>
-            <li><b>Carbon goal:</b> 24/7 carbon-free removes natural gas, diesel and coal.</li>
-            <li><b>Grid relationship:</b> RE + storage lifts solar, wind, BESS and hydro by 30%; gas bridge lifts gas and BESS by 30%.</li>
-            <li><b>Resilience:</b> partial island raises BESS to 20%, 40% or 65% for 4, 24 or 72+ hours.</li>
-            <li><b>Normalize</b> so the shares add to 100%, then price, measure emissions and check feasibility.</li>
+            <li><b>Hard constraints</b> remove technologies that cannot work: no new coal; geothermal only in CAISO and no new hydro in ERCOT or SPP; lead time within the speed-to-power window; no fossil under a carbon goal; only on-site solar and gas without PPAs.</li>
+            <li><b>Weights</b> start from the primary goal; soft preferences (cost priority, reliability, carbon goal, speed) add weight to one criterion, then weights are rescaled to 100%.</li>
+            <li><b>Scores</b> from 0 to 1 on cost (cheapest LCOE ÷ LCOE), carbon, firm capacity, speed and regional resource quality.</li>
+            <li><b>Shares</b>: energy share ∝ (Σ weight × score)³; shares under 5% are dropped.</li>
+            <li><b>Sizing</b>: MW = share × annual MWh ÷ (8,760 × capacity factor); batteries and backup are sized from the carbon goal, reliability and resilience.</li>
+            <li><b>Hourly balance</b> over 12 representative days gives annual and hourly matching, gas dispatch, grid top-up and exports.</li>
+            <li><b>Comparisons</b> re-run the engine for every goal, every RTO and each sensitivity.</li>
           </ol>
         </div>
         <div class="card">
-          <h2>Core formulas</h2><p class="sub">Per technology, then weighted by mix share</p>
+          <h2>Core formulas</h2><p class="sub">Units: $/kW, $/MWh, lb CO₂e/MWh, metric tons a year</p>
           <div class="prose">
-            <div class="formula">CRF  = r(1+r)^n / ((1+r)^n − 1),  r = 7%
-LCOE = (CRF·CapEx + Fixed O&amp;M) / (8,760·CF/1,000)
-       + Variable O&amp;M + Fuel
-Blended LCOE = Σ share × LCOE
-CapEx = Σ share × MW × PUE × 1,000 × $/kW × premium
-Scope 1 = Σ share × 8,760 × MW × PUE × factor ÷ 2,204.62
-Scope 2 location = intensity × 8,760 × MW × PUE ÷ 2,204.62
-Scope 2 market   = (1 − carbon-free share) × location
-(factors and intensity in lb CO₂e/MWh; results in t/yr)
+            <div class="formula">Load       = IT MW × PUE, flat for 8,760 h
+CRF        = r(1+r)^n / ((1+r)^n − 1),  r = 7%
+LCOE       = (CRF·CapEx + Fixed O&amp;M) / (8.76·CF)
+             + Variable O&amp;M + Fuel
+Nameplate  = share × MWh / (8,760 × CF)
+Annual CFE = Σ clean MWh / Σ load MWh
+Hourly CFE = Σ min(clean + battery, load) / Σ load
+System $   = (Σ annualized CapEx + O&amp;M + fuel
+             + grid imports − exports) / MWh
+Scope 1    = (gas MWh × 819 + backup tests × 1,630)
+             / 2,204.62
+Scope 2 loc = grid-drawn MWh × eGRID / 2,204.62
+Scope 2 mkt = unmatched MWh × eGRID / 2,204.62
 Feasible if RTO queue years ≤ speed-to-power years</div>
           </div>
         </div>
         <div class="card span-2">
-          <h2>Data sources</h2><p class="sub">All public; refresh scripts are in the repository</p>
-          <div class="table-wrap"><table>
-            <thead><tr><th>Data</th><th>Source</th><th>Used for</th></tr></thead>
-            <tbody>
-              <tr><td>Technology costs</td><td>NREL Annual Technology Baseline 2024, Moderate scenario</td><td>CapEx, O&amp;M, fuel, lifetime → LCOE and CapEx</td></tr>
-              <tr><td>Capacity factors</td><td>EIA Form 860 / 923</td><td>Regional output per MW by technology</td></tr>
-              <tr><td>Grid emissions</td><td>EPA eGRID 2022</td><td>Scope 2 intensity by RTO region</td></tr>
-              <tr><td>Combustion factors</td><td>EPA GHG Emission Factors Hub</td><td>Scope 1: gas 819, diesel 1,630, coal 2,100 lb CO₂e/MWh</td></tr>
-              <tr><td>Net-zero path</td><td>IEA Net Zero by 2050 Roadmap (2023)</td><td>Scope 2 trajectory benchmark</td></tr>
-              <tr><td>Tax credits</td><td>IRS Inflation Reduction Act §45 / §48</td><td>30% ITC; $27.5/MWh wind and $15/MWh nuclear PTC</td></tr>
-              <tr><td>Interconnection</td><td>LBNL Queued Up</td><td>Typical queue wait by RTO → feasibility</td></tr>
-              <tr><td>Hourly profiles</td><td>NREL System Advisor Model typical year; CAISO OASIS, ERCOT, PJM</td><td>Capacity-factor heatmap and duck curve</td></tr>
-            </tbody>
+          <h2>Data sources</h2><p class="sub">Every dataset carries its source, vintage, geography and units; refresh scripts are in the repository</p>
+          <div class="table-wrap"><table id="data-table">
+            <thead><tr><th>Data</th><th>Source</th><th>Vintage</th><th>Geography</th><th>Units</th><th>Status</th></tr></thead>
+            <tbody></tbody>
           </table></div>
           <p class="note" id="data-asof" style="margin-top:12px"></p>
         </div>
         <div class="card span-2">
           <h2>Limitations</h2><p class="sub">Read the results as a screening view</p>
           <ul class="plain">
-            <li>The mix comes from rules, not a cost-minimizing optimization; it is a starting point for detailed design.</li>
-            <li>Archetype points on the reliability vs cost chart and the island-mode premiums are illustrative.</li>
-            <li>The Scope 2 trajectory assumes the grid decarbonizes a steady 3% a year.</li>
-            <li>The sensitivity chart uses LCOE elasticities that approximate ATB ranges rather than re-running the engine.</li>
-            <li>Transmission upgrades, land, permitting and tariff costs beyond the ATB components are not modeled.</li>
+            <li><b>Fixed capacity.</b> Each run analyses one data-center size at full load in every hour; real utilization is lower, and phased build-out, load growth and demand flexibility are not modelled.</li>
+            <li><b>Representative days.</b> Hourly matching uses one average day per month, which smooths out multi-day calm or cloudy spells; true 8,760-hour matching would be lower, especially for wind and solar.</li>
+            <li><b>Scoring, not optimization.</b> The mix comes from a transparent weighted matrix, not a least-cost capacity-expansion model.</li>
+            <li><b>Screening estimates.</b> Lead times, firm-capacity values, the diesel backup cost, island premiums, wholesale prices and the hourly solar and wind shapes are estimates, not sourced figures. The Status column in Data sources marks them <i>illustrative</i>.</li>
+            <li><b>Data refresh.</b> The datasets are curated seed values. The refresh scripts in the repository were rewritten in December 2026 and have not yet been run against the live NREL, EIA, EPA and RTO sources.</li>
+            <li><b>Tax credits.</b> Modelled under the 2025 law: new wind and solar get no credit; storage, nuclear, hydro and geothermal keep theirs. Confirm with tax counsel.</li>
+            <li><b>Market-based Scope 2</b> uses eGRID as a proxy for the residual mix. Transmission upgrades, land, permitting and retail tariffs are not modelled.</li>
           </ul>
         </div>
       </div>

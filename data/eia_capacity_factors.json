@@ -1,12 +1,94 @@
 {
-  "_source": "EIA 860/923 2023 annual capacity factors by RTO, hand-curated seed.",
-  "solar":       {"CAISO": 0.27, "ERCOT": 0.28, "SPP": 0.26, "MISO": 0.21, "PJM": 0.22, "NYISO": 0.18, "ISO-NE": 0.19},
-  "wind":        {"CAISO": 0.28, "ERCOT": 0.40, "SPP": 0.42, "MISO": 0.36, "PJM": 0.32, "NYISO": 0.30, "ISO-NE": 0.33},
-  "geothermal":  {"CAISO": 0.90, "ERCOT": 0.85, "SPP": 0.85, "MISO": 0.85, "PJM": 0.85, "NYISO": 0.85, "ISO-NE": 0.85},
-  "hydro":       {"CAISO": 0.38, "ERCOT": 0.20, "SPP": 0.40, "MISO": 0.42, "PJM": 0.36, "NYISO": 0.45, "ISO-NE": 0.42},
-  "nuclear":     {"CAISO": 0.92, "ERCOT": 0.93, "SPP": 0.92, "MISO": 0.93, "PJM": 0.94, "NYISO": 0.92, "ISO-NE": 0.92},
-  "natural_gas": {"CAISO": 0.48, "ERCOT": 0.57, "SPP": 0.52, "MISO": 0.50, "PJM": 0.55, "NYISO": 0.50, "ISO-NE": 0.52},
-  "coal":        {"CAISO": 0.30, "ERCOT": 0.48, "SPP": 0.52, "MISO": 0.55, "PJM": 0.50, "NYISO": 0.20, "ISO-NE": 0.20},
-  "diesel":      {"CAISO": 0.05, "ERCOT": 0.05, "SPP": 0.05, "MISO": 0.05, "PJM": 0.05, "NYISO": 0.05, "ISO-NE": 0.05},
-  "bess":        {"CAISO": 0.22, "ERCOT": 0.21, "SPP": 0.18, "MISO": 0.18, "PJM": 0.19, "NYISO": 0.18, "ISO-NE": 0.18}
+  "_meta": {
+    "title": "Capacity factors by technology and RTO",
+    "source": "EIA Form 860 (generators) and Form 923 (generation), 2023",
+    "url": "https://www.eia.gov/electricity/data/eia860/ ; https://www.eia.gov/electricity/data/eia923/",
+    "vintage": "2023",
+    "geography": "7 RTOs/ISOs (CAISO, ERCOT, SPP, MISO, PJM, NYISO, ISO-NE), plants mapped to RTOs by state",
+    "units": "fraction of nameplate (annual MWh ÷ (MW × 8,760))",
+    "status": "seed",
+    "notes": "Hand-curated seed; scripts/fetch_eia_860_923.py documents the join to rebuild it. The battery row is not used (batteries are sized as storage, not as an energy source).",
+    "refreshed": "2026-04-26"
+  },
+  "solar": {
+    "CAISO": 0.27,
+    "ERCOT": 0.28,
+    "SPP": 0.26,
+    "MISO": 0.21,
+    "PJM": 0.22,
+    "NYISO": 0.18,
+    "ISO-NE": 0.19
+  },
+  "wind": {
+    "CAISO": 0.28,
+    "ERCOT": 0.4,
+    "SPP": 0.42,
+    "MISO": 0.36,
+    "PJM": 0.32,
+    "NYISO": 0.3,
+    "ISO-NE": 0.33
+  },
+  "geothermal": {
+    "CAISO": 0.9,
+    "ERCOT": 0.85,
+    "SPP": 0.85,
+    "MISO": 0.85,
+    "PJM": 0.85,
+    "NYISO": 0.85,
+    "ISO-NE": 0.85
+  },
+  "hydro": {
+    "CAISO": 0.38,
+    "ERCOT": 0.2,
+    "SPP": 0.4,
+    "MISO": 0.42,
+    "PJM": 0.36,
+    "NYISO": 0.45,
+    "ISO-NE": 0.42
+  },
+  "nuclear": {
+    "CAISO": 0.92,
+    "ERCOT": 0.93,
+    "SPP": 0.92,
+    "MISO": 0.93,
+    "PJM": 0.94,
+    "NYISO": 0.92,
+    "ISO-NE": 0.92
+  },
+  "natural_gas": {
+    "CAISO": 0.48,
+    "ERCOT": 0.57,
+    "SPP": 0.52,
+    "MISO": 0.5,
+    "PJM": 0.55,
+    "NYISO": 0.5,
+    "ISO-NE": 0.52
+  },
+  "coal": {
+    "CAISO": 0.3,
+    "ERCOT": 0.48,
+    "SPP": 0.52,
+    "MISO": 0.55,
+    "PJM": 0.5,
+    "NYISO": 0.2,
+    "ISO-NE": 0.2
+  },
+  "diesel": {
+    "CAISO": 0.05,
+    "ERCOT": 0.05,
+    "SPP": 0.05,
+    "MISO": 0.05,
+    "PJM": 0.05,
+    "NYISO": 0.05,
+    "ISO-NE": 0.05
+  },
+  "bess": {
+    "CAISO": 0.22,
+    "ERCOT": 0.21,
+    "SPP": 0.18,
+    "MISO": 0.18,
+    "PJM": 0.19,
+    "NYISO": 0.18,
+    "ISO-NE": 0.18
+  }
 }

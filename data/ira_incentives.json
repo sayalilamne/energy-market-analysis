@@ -1,13 +1,73 @@
 {
-  "_source": "IRS Inflation Reduction Act guidance (Dec 2024), Rhodium Group analysis 2023.",
-  "_notes": "ITC = Investment Tax Credit (% of CapEx). PTC = Production Tax Credit ($/MWh).",
-  "solar":      {"itc_pct": 0.30, "ptc_per_mwh": 0,    "type": "ITC"},
-  "wind":       {"itc_pct": 0,    "ptc_per_mwh": 27.5, "type": "PTC"},
-  "hydro":      {"itc_pct": 0.30, "ptc_per_mwh": 0,    "type": "ITC"},
-  "geothermal": {"itc_pct": 0.30, "ptc_per_mwh": 0,    "type": "ITC"},
-  "nuclear":    {"itc_pct": 0,    "ptc_per_mwh": 15,   "type": "PTC"},
-  "bess":       {"itc_pct": 0.30, "ptc_per_mwh": 0,    "type": "ITC"},
-  "natural_gas":{"itc_pct": 0,    "ptc_per_mwh": 0,    "type": "none"},
-  "coal":       {"itc_pct": 0,    "ptc_per_mwh": 0,    "type": "none"},
-  "diesel":     {"itc_pct": 0,    "ptc_per_mwh": 0,    "type": "none"}
+  "_meta": {
+    "title": "Federal clean-electricity tax credits",
+    "source": "Inflation Reduction Act §45Y/§48E/§45U as amended by the 2025 budget reconciliation law (P.L. 119-21, 4 July 2025)",
+    "url": "https://www.congress.gov/bill/119th-congress/house-bill/1",
+    "vintage": "2025",
+    "geography": "United States",
+    "units": {
+      "itc_pct": "share of CapEx",
+      "ptc_per_mwh": "$/MWh for 10 years (levelized over asset life in the model)"
+    },
+    "status": "policy summary — confirm with tax counsel",
+    "notes": "New wind and solar are treated as ineligible because projects starting now cannot be placed in service by end-2027. Storage, hydro, geothermal and nuclear keep their credits (phase-down after 2033; foreign-entity rules apply).",
+    "refreshed": "2026-12-17"
+  },
+  "solar": {
+    "itc_pct": 0.3,
+    "ptc_per_mwh": 0,
+    "type": "ITC",
+    "eligible_new_projects": false,
+    "note": "Clean electricity credits (§45Y/§48E) end for wind and solar placed in service after 2027 unless construction began by 4 July 2026 (P.L. 119-21)."
+  },
+  "wind": {
+    "itc_pct": 0,
+    "ptc_per_mwh": 27.5,
+    "type": "PTC",
+    "eligible_new_projects": false,
+    "note": "Clean electricity credits (§45Y/§48E) end for wind and solar placed in service after 2027 unless construction began by 4 July 2026 (P.L. 119-21)."
+  },
+  "hydro": {
+    "itc_pct": 0.3,
+    "ptc_per_mwh": 0,
+    "type": "ITC",
+    "eligible_new_projects": true
+  },
+  "geothermal": {
+    "itc_pct": 0.3,
+    "ptc_per_mwh": 0,
+    "type": "ITC",
+    "eligible_new_projects": true
+  },
+  "nuclear": {
+    "itc_pct": 0,
+    "ptc_per_mwh": 15,
+    "type": "PTC",
+    "eligible_new_projects": true,
+    "note": "§45U for existing plants / §45Y for new; modelled as $15/MWh."
+  },
+  "bess": {
+    "itc_pct": 0.3,
+    "ptc_per_mwh": 0,
+    "type": "ITC",
+    "eligible_new_projects": true
+  },
+  "natural_gas": {
+    "itc_pct": 0,
+    "ptc_per_mwh": 0,
+    "type": "none",
+    "eligible_new_projects": false
+  },
+  "coal": {
+    "itc_pct": 0,
+    "ptc_per_mwh": 0,
+    "type": "none",
+    "eligible_new_projects": false
+  },
+  "diesel": {
+    "itc_pct": 0,
+    "ptc_per_mwh": 0,
+    "type": "none",
+    "eligible_new_projects": false
+  }
 }

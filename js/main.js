@@ -4,7 +4,7 @@
 const $ = (s, r = document) => r.querySelector(s);
 const $$ = (s, r = document) => [...r.querySelectorAll(s)];
 
-const S = { page: "instructions", inputs: null, result: null, dirty: new Set(), hourly: null };
+const S = { page: "instructions", inputs: null, result: null, dirty: new Set() };
 
 const form = $("#decision-form");
 const sizeSlider = $("#size-slider");
@@ -70,8 +70,6 @@ function fmtTons(n) {
 }
 const pct = (x) => `${Math.round(x * 100)}%`;
 const usd = (x, d = 1) => `$${Number(x).toFixed(d)}`;
-// The engine pads to five items with a repeated generic line; show each recommendation once.
-const uniqueRecs = (list) => [...new Set(list)];
 const hi = (s) => `<span class="hi">${s}</span>`;
 const escapeAttr = (s) => String(s).replace(/&/g, "&amp;").replace(/"/g, "&quot;").replace(/</g, "&lt;");
 
@@ -88,46 +86,88 @@ function tile(label, value, delta = "", tip = "", cls = "") {
 function mixEntries(mix) {
   return Object.entries(mix).filter(([, v]) => v > 0).sort((a, b) => b[1] - a[1]);
 }
-function carbonFreeShare(mix) {
-  return Object.entries(mix).reduce((s, [t, v]) => s + (Charts.CARBON_FREE.has(t) ? v : 0), 0);
-}
 const label = (t) => Charts.TECH_LABEL[t] || t;
+const kt = (t) => fmtTons(t);
+const totalEmissions = (em) => em.scope1_tons + em.market_hourly_tons;
+const fmtMw = (x) => `${Math.round(x).toLocaleString()} MW`;
+function genMw(res) {
+  return Object.values(res.sizing.nameplate_mw).reduce((a, b) => a + b, 0);
+}
+function listNames(names) {
+  return names.length < 3 ? names.join(" and ") : `${names.slice(0, -1).join(", ")} and ${names[names.length - 1]}`;
+}
+const cap1 = (s) => s.charAt(0).toUpperCase() + s.slice(1);
 
 // ------------------------------------------------------------------ render: tiles + recs
 function tilesHtml(res) {
   const feasible = res.feasibility.flag === "Feasible";
+  const c = res.costs, m = res.matching, em = res.emissions, tt = res.tooltips;
   return [
-    tile("Blended LCOE", `${usd(res.blended_lcoe_per_mwh)}/MWh`, `Post-IRA ${usd(res.lcoe_post_ira)}/MWh`, tipText(res.tooltips.lcoe)),
-    tile("Estimated CapEx", fmtMoney(res.total_capex_usd), `PUE ${res.pue.toFixed(2)} · ${res.effective_mw.toFixed(0)} MW site load`, tipText(res.tooltips.capex)),
-    tile("Scope 1", fmtTons(res.emissions.scope1_tons), "tCO₂e a year, on-site", tipText(res.tooltips.scope1)),
-    tile("Scope 2, location", fmtTons(res.emissions.location_tons), "tCO₂e a year, grid average", tipText(res.tooltips.scope2)),
-    tile("Scope 2, market", fmtTons(res.emissions.market_tons), "tCO₂e a year, after carbon-free supply", tipText(res.tooltips.scope2)),
-    tile("Feasibility", feasible ? "Feasible" : "Not feasible", res.feasibility.reason || "", tipText(res.tooltips.feasibility), feasible ? "good" : ""),
+    tile("System cost", `${usd(c.per_mwh_post)}/MWh`, `After tax credits · ${usd(c.per_mwh)} before · generation LCOE ${usd(res.generation_lcoe)}`, tipText(tt.system_cost)),
+    tile("Capital cost", fmtMoney(c.capex_total), `${fmtMw(genMw(res))} generation, ${Math.round(res.sizing.bess_mwh)} MWh battery, ${fmtMw(res.sizing.backup_mw)} backup`, tipText(tt.capex)),
+    tile("Carbon-free, annual / hourly", `${pct(Math.min(1, m.annual_cfe))} / ${pct(m.hourly_cfe)}`, m.has_target ? `24/7 target ${pct(m.target)} of hours' load` : "Clean MWh over the year / in the same hour", `${tipText(tt.annual_cfe)}\n\nHourly: ${tt.hourly_cfe.formula}`),
+    tile("Scope 1", fmtTons(em.scope1_tons), "t CO₂e a year: on-site gas and backup tests", tipText(tt.scope1)),
+    tile("Scope 2, market (hourly)", fmtTons(em.market_hourly_tons), `Annual-matched ${fmtTons(em.market_annual_tons)} · location ${fmtTons(em.location_tons)}`, `${tipText(tt.scope2_market)}\n\nLocation-based: ${tt.scope2_location.formula}`),
+    tile("Feasibility", feasible ? "Feasible" : "Not feasible", res.feasibility.reason || "", tipText(tt.feasibility), feasible ? "good" : ""),
   ].join("");
+}
+
+function fixedNote(res, inp) {
+  const L = res.load;
+  return `<b>Fixed capacity.</b> These results are for one ${hi(`${inp.size_mw.toLocaleString()} MW`)} IT site: ${hi(`${L.facility_mw.toFixed(0)} MW`)} facility load at PUE ${inp.pue.toFixed(2)}, drawn flat for all 8,760 hours (${hi(`${(L.annual_mwh / 1e6).toFixed(2)} TWh`)} a year). Phased build-out and load growth are not modelled; change the size and run again to compare. Some inputs are screening estimates; see <a href="#method">Limitations</a>.`;
+}
+
+function renderDecision(res) {
+  const d = res.decision, w = d.weights.final;
+  const head = `<thead><tr><th>Technology</th>${Charts.CRITERIA.map((c) => `<th class="num">${Charts.CRITERIA_LABEL[c]}<br><span class="w">${pct(w[c])}</span></th>`).join("")}<th class="num">Score</th><th class="num">Share</th></tr></thead>`;
+  const cell = (v) => `<td class="num sc" style="--s:${v.toFixed(3)}">${v.toFixed(2)}</td>`;
+  const rows = d.table.map((r) => `<tr class="${r.share > 0 ? "" : "dim"}"><td><i class="key" style="background:${Charts.TECH_COLOR[r.tech]}"></i>${label(r.tech)}</td>${Charts.CRITERIA.map((c) => cell(r[c])).join("")}<td class="num">${r.total.toFixed(2)}${r.multiplier !== 1 ? ` <span class="mult">×${r.multiplier}</span>` : ""}</td><td class="num">${r.share > 0 ? hi(pct(r.share)) : "under 5%"}</td></tr>`).join("");
+  const out = d.excluded.map((x) => `<tr class="out"><td><i class="key" style="background:${Charts.TECH_COLOR[x.tech]}"></i>${label(x.tech)}</td><td colspan="${Charts.CRITERIA.length + 2}">Excluded · ${x.rule}: ${x.reason}</td></tr>`).join("");
+  $("#dm-table").innerHTML = `${head}<tbody>${rows}${out}</tbody>`;
+  $("#dm-how").innerHTML = `Weights in the header sum to 100%. Score = Σ weight × criterion score${d.table.some((r) => r.multiplier !== 1) ? " × grid-relationship multiplier" : ""}; energy share ∝ score³. Darker cells score higher.`;
+
+  const hard = d.rules.map((r) => `<li>${r}</li>`);
+  hard.push(...d.excluded.map((x) => `<li class="x"><b>${label(x.tech)} excluded.</b> ${x.reason}.</li>`));
+  hard.push(`<li class="${res.feasibility.flag === "Feasible" ? "" : "x"}"><b>Interconnection: ${res.feasibility.flag.toLowerCase()}.</b> ${res.feasibility.reason}</li>`);
+  $("#hard-list").innerHTML = hard.join("");
+  const ap = d.weights.applied;
+  $("#soft-list").innerHTML = ap.length
+    ? `Your preferences added weight: ${ap.map((a) => `${a.value.replace(/\s*\(.*\)/, "")} → ${Charts.CRITERIA_LABEL[a.criterion].toLowerCase()} +${Math.round(a.added * 100)} pts`).join("; ")}. Weights are then rescaled to 100%.`
+    : "No preference changes the goal's baseline weights.";
+}
+
+function renderRegionTable(res, inp) {
+  const head = `<thead><tr><th>RTO / ISO</th><th class="num">System cost<br>$/MWh</th><th class="num">Annual<br>CFE</th><th class="num">Hourly<br>CFE</th><th class="num">Emissions<br>t CO₂e/yr</th><th class="num">Grid intensity<br>lb/MWh</th><th class="num">Grid clean<br>share</th><th class="num">Wholesale<br>$/MWh</th><th>Timeline</th></tr></thead>`;
+  const rows = res.regions.map((r) => `<tr class="${r.rto === inp.rto ? "me" : ""}"><td>${r.rto}${r.rto === inp.rto ? " (selected)" : ""}</td><td class="num">${usd(r.cost_per_mwh)}</td><td class="num">${pct(Math.min(1, r.annual_cfe))}</td><td class="num">${pct(r.hourly_cfe)}</td><td class="num">${fmtTons(r.emissions_t).replace(" t", "")}</td><td class="num">${Math.round(r.grid_intensity)}</td><td class="num">${r.grid_cf_share != null ? pct(r.grid_cf_share) : "–"}</td><td class="num">$${r.grid_price}</td><td>${r.feasible ? "Fits" : "Too slow"}</td></tr>`).join("");
+  $("#region-table").innerHTML = `${head}<tbody>${rows}</tbody>`;
 }
 
 function renderDashboardText() {
   const res = S.result, inp = S.inputs;
   $("#summary-cards").innerHTML = tilesHtml(res);
+  $("#fixed-note").innerHTML = fixedNote(res, inp);
   $("#headline-sub").innerHTML = `${inp.size_mw.toLocaleString()} MW ${inp.type.toLowerCase()} data center in ${inp.rto}, ${inp.primary_goal.toLowerCase()} goal`;
-  $("#rec-list").innerHTML = uniqueRecs(res.recommendations).map((r) => `<li>${r}</li>`).join("");
-  const dom = (res.mix_pct.solar || 0) >= (res.mix_pct.wind || 0) ? "Solar" : "Wind";
-  $("#heatmap-sub").textContent = `Typical-year ${dom.toLowerCase()} capacity factor, the mix's larger variable renewable`;
+  $("#rec-list").innerHTML = res.recommendations.map((r) => `<li>${r}</li>`).join("");
+  renderDecision(res);
+  renderRegionTable(res, inp);
+  const m = res.matching;
+  $("#match-sub").innerHTML = `Annual matching ${hi(pct(Math.min(1, m.annual_cfe)))} counts clean MWh over the year; hourly matching ${hi(pct(m.hourly_cfe))} counts only clean energy used in the same hour. Each cell is one hour of an average day.`;
+  $("#match-info").dataset.tip = `${tipText(res.tooltips.hourly_cfe)}\n\nAnnual: ${res.tooltips.annual_cfe.formula}`;
+  const top = res.sensitivity.tornado[0];
+  $("#tornado-sub").innerHTML = `Change in annual cost after credits (base ${hi(fmtMoney(res.sensitivity.base_annual_usd))} a year) when one driver moves, with the built portfolio held fixed. ${top ? `${top.variable} moves it most.` : ""}`;
 }
 
 // ------------------------------------------------------------------ render: charts (only when the dashboard is visible)
-let mixMode = "donut";
-let lcoeMode = "pre";
+let mixMode = "energy", costMode = "pre", dayMonth = 6;
 
 function renderMixChart() {
   if (!S.result) return;
-  if (mixMode === "donut") Charts.renderDonut("chart-mix", S.result.mix_pct);
-  else Charts.renderSankey("chart-mix", S.result.mix_pct, S.inputs.size_mw, S.inputs.pue);
+  if (mixMode === "energy") Charts.renderMixEnergy("chart-mix", S.result.mix_pct);
+  else Charts.renderMixCapacity("chart-mix", S.result.sizing, S.result.load);
+  $("#mix-sub").textContent = mixMode === "energy" ? "Share of annual energy by technology; inner ring is carbon-free vs fossil" : "Installed MW needed to deliver those shares, plus battery and backup";
 }
-function renderWaterfall() {
-  if (!S.result) return;
-  Charts.renderWaterfall("chart-waterfall", S.result.lcoe_components, S.result.lcoe_post_ira, lcoeMode);
-}
+const renderCost = () => S.result && Charts.renderWaterfall("chart-waterfall", S.result.costs, costMode);
+const renderDayChart = () => S.result && Charts.renderDay("chart-day", S.result.balance.days[dayMonth]);
 function bindSeg(id, onPick) {
   $(id).addEventListener("click", (e) => {
     const btn = e.target.closest("button"); if (!btn) return;
@@ -136,28 +176,26 @@ function bindSeg(id, onPick) {
   });
 }
 bindSeg("#mix-toggle", (m) => { mixMode = m; renderMixChart(); });
-bindSeg("#lcoe-toggle", (m) => { lcoeMode = m; renderWaterfall(); });
-
-function dominantRenewable(mixPct) {
-  return (mixPct.solar || 0) >= (mixPct.wind || 0) ? "solar" : "wind";
-}
+bindSeg("#cost-toggle", (m) => { costMode = m; renderCost(); });
+bindSeg("#day-toggle", (m) => { dayMonth = +m; renderDayChart(); });
 
 function renderCharts() {
   const res = S.result, inp = S.inputs;
-  // Mix & emissions
-  Charts.renderMap("chart-map", inp.rto);
+  const islandLabel = inp.resilience === "Partial island" ? `Island ${inp.duration}` : "Grid-tied";
+  Charts.renderWeights("chart-weights", res.decision.weights);
   renderMixChart();
-  Charts.renderTrajectory("chart-trajectory", res.emissions.market_tons, res.iea_nze, inp.size_mw, inp.pue);
-  // Cost & trade-offs
-  renderWaterfall();
-  Charts.renderPareto("chart-pareto", res.blended_lcoe_per_mwh, res.cfe_internal);
+  renderDayChart();
+  Charts.renderMatch("chart-match", res.balance.match_matrix);
+  Charts.renderTrajectory("chart-trajectory", res.trajectory);
+  Charts.renderRegionMap("chart-map", res.regions, inp.rto);
+  Charts.renderRegionMix("chart-regions", res.regions, inp.rto);
+  renderCost();
+  Charts.renderPareto("chart-pareto", res.alternatives, inp.primary_goal);
   Charts.renderCapexStack("chart-capex", res.capex_breakdown);
-  if (S.hourly) Charts.renderCfHeatmap("chart-heatmap", S.hourly, dominantRenewable(res.mix_pct));
-  Charts.renderIslandMatrix("chart-island");
-  // Timing & policy
-  if (S.hourly) Charts.renderDuck("chart-duck", res.duck_curve, res.mix_pct, S.hourly);
-  Charts.renderTornado("chart-tornado", res.sensitivity, res.blended_lcoe_per_mwh);
-  Charts.renderIraDelta("chart-ira", res.mix_pct, res.blended_lcoe_per_mwh, res.lcoe_post_ira);
+  Charts.renderIsland("chart-island", res.resilience_options, islandLabel);
+  Charts.renderTornado("chart-tornado", res.sensitivity.tornado);
+  Charts.renderTarget("chart-sens-rel", res.sensitivity.targets.reliability, inp.reliability.split(" (")[0]);
+  Charts.renderTarget("chart-sens-carbon", res.sensitivity.targets.carbon, inp.carbon_goal);
 }
 
 // ------------------------------------------------------------------ render: executive summary
@@ -167,60 +205,72 @@ function mixBar(mix) {
     <div class="mix-legend">${parts.map(([t, v]) => `<span><i class="key" style="background:${Charts.TECH_COLOR[t]}"></i>${label(t)} ${pct(v)}</span>`).join("")}</div>`;
 }
 
-function listNames(names) {
-  return names.length < 3 ? names.join(" and ") : `${names.slice(0, -1).join(", ")} and ${names[names.length - 1]}`;
-}
-
 function renderSummary() {
   const res = S.result, inp = S.inputs;
   if (!res) return;
   $("#sum-empty").classList.add("hidden");
   $("#sum-body").classList.remove("hidden");
 
-  const cf = carbonFreeShare(res.mix_pct);
+  const c = res.costs, m = res.matching, em = res.emissions;
   const top = mixEntries(res.mix_pct).slice(0, 3).map(([t]) => label(t).toLowerCase());
   const feasible = res.feasibility.flag === "Feasible";
-  const iraSave = res.blended_lcoe_per_mwh - res.lcoe_post_ira;
+  const hourly = pct(m.hourly_cfe);
+  $("#sum-title").textContent = `A ${inp.size_mw.toLocaleString()} MW site at $${Math.round(c.per_mwh_post)}/MWh, ${hourly} carbon-free hour by hour`;
 
-  const cfPct = pct(cf), article = /^(8|11|18)/.test(cfPct) ? "an" : "a";
-  $("#sum-title").textContent = `A ${inp.size_mw.toLocaleString()} MW site at $${Math.round(res.lcoe_post_ira)}/MWh with ${article} ${cfPct} carbon-free mix`;
-
+  const plate = mixEntries(res.sizing.nameplate_mw).map(([t, mw]) => `${fmtMw(mw)} ${label(t).toLowerCase()}`);
   $("#reco").innerHTML = `
     <div class="eyebrow">Recommendation</div>
     <h2>Anchor the site on ${listNames(top)}</h2>
     <ul class="reco-points">
-    <li>For a ${hi(`${inp.size_mw.toLocaleString()} MW`)} ${inp.type.toLowerCase()} data center in <b>${inp.rto}</b> with a PUE of ${hi(inp.pue.toFixed(2))} (${hi(`${res.effective_mw.toFixed(0)} MW`)} total site load), the engine recommends the mix below.</li>
-    <li>It costs ${hi(`${usd(res.blended_lcoe_per_mwh)}/MWh`)} before IRA credits and ${hi(`${usd(res.lcoe_post_ira)}/MWh`)} after, with ${hi(fmtMoney(res.total_capex_usd))} of capital cost.</li>
-    <li>${hi(pct(cf))} of supply is carbon-free, so market-based Scope 2 falls to ${hi(fmtTons(res.emissions.market_tons))} a year from ${hi(fmtTons(res.emissions.location_tons))} on a grid-average basis.</li>
+    <li>For a ${hi(`${inp.size_mw.toLocaleString()} MW`)} ${inp.type.toLowerCase()} data center in <b>${inp.rto}</b> (${hi(`${res.load.facility_mw.toFixed(0)} MW`)} facility load at PUE ${inp.pue.toFixed(2)}), build or contract ${listNames(plate)}, a ${hi(`${Math.round(res.sizing.bess_mwh)} MWh`)} battery and ${hi(fmtMw(res.sizing.backup_mw))} of backup.</li>
+    <li>All-in supply costs ${hi(`${usd(c.per_mwh_post)}/MWh`)} after tax credits (${usd(c.per_mwh)} before), with ${hi(fmtMoney(c.capex_total))} of capital across the portfolio.</li>
+    <li>Clean energy covers ${hi(pct(Math.min(1, m.annual_cfe)))} of consumption over the year and ${hi(pct(m.hourly_cfe))} hour by hour. Market-based Scope 2 is ${hi(fmtTons(em.market_hourly_tons))} a year on an hourly basis, against ${hi(fmtTons(em.location_tons))} location-based.</li>
     <li>Interconnection: ${feasible ? `<span class="hi-good">feasible</span>` : hi("not feasible")} on the chosen timeline. ${res.feasibility.reason}</li>
+    <li>The analysis covers one fixed ${inp.size_mw.toLocaleString()} MW capacity at full load; phased growth is not modelled.</li>
     </ul>
     ${mixBar(res.mix_pct)}`;
 
   const rows = [
-    ["Primary goal", inp.primary_goal], ["Reliability", inp.reliability], ["Carbon goal", inp.carbon_goal],
+    ["Primary goal", inp.primary_goal], ["Cost priority", inp.cost_priority], ["Reliability", inp.reliability], ["Carbon goal", inp.carbon_goal],
     ["Market", `${inp.rto}, ${inp.geography}`], ["Site", `${inp.size_mw.toLocaleString()} MW ${inp.type.toLowerCase()}, PUE ${inp.pue.toFixed(2)}`],
-    ["Workload", inp.primary_workload.replace("-", " ")], ["Speed to power", inp.speed_to_power.replace("-", " to ")],
-    ["PPA", inp.ppa === "none" ? "None" : inp.ppa[0].toUpperCase() + inp.ppa.slice(1)],
-    ["Grid relationship", inp.grid_relationship.replace("Grid-tied, ", "").replace(/^./, (c) => c.toUpperCase())],
+    ["Workload", inp.primary_workload], ["Speed to power", inp.speed_to_power.replace("-", " to ")],
+    ["PPA", inp.ppa === "none" ? "None" : cap1(inp.ppa)],
+    ["Grid relationship", cap1(inp.grid_relationship.replace("Grid-tied, ", ""))],
     ["Resilience", inp.resilience === "Partial island" ? `Partial island, ${inp.duration}` : inp.resilience],
   ];
   $("#sum-inputs").innerHTML = `<tbody>${rows.map(([k, v]) => `<tr><td>${k}</td><td>${v}</td></tr>`).join("")}</tbody>`;
 
   $("#sum-tiles").innerHTML = tilesHtml(res);
-  $("#sum-recs").innerHTML = uniqueRecs(res.recommendations).map((r) => `<li>${r}</li>`).join("");
+  $("#sum-recs").innerHTML = res.recommendations.map((r) => `<li>${r}</li>`).join("");
 
   // Watch-outs, all read from this run's results
   const risks = [];
   if (!feasible) risks.push(`<b>Interconnection.</b> ${res.feasibility.reason}`);
-  const driver = res.sensitivity.slice().sort((a, b) => b.swing - a.swing)[0];
-  if (driver) risks.push(`<b>${driver.variable}</b> moves cost the most: LCOE ranges from ${hi(`${usd(driver.low_lcoe)}`)} to ${hi(`${usd(driver.high_lcoe)}/MWh`)} across a one-standard-deviation swing.`);
-  if (iraSave > 0) risks.push(`<b>Tax policy.</b> IRA credits are worth ${hi(`${usd(iraSave)}/MWh`)} (${pct(iraSave / res.blended_lcoe_per_mwh)} of LCOE); losing them would raise cost by that much.`);
-  const fossil = 1 - cf;
-  if (fossil > 0.005) risks.push(`<b>Carbon.</b> Fossil generation is ${hi(pct(fossil))} of the mix and emits ${hi(fmtTons(res.emissions.scope1_tons))} a year on site; a stricter carbon goal would remove it.`);
-  else risks.push(`<b>Firm supply.</b> With no fossil generation, round-the-clock reliability rests on nuclear, geothermal, hydro and storage.`);
-  if (res.premium > 1) risks.push(`<b>Island mode</b> adds a ${hi(pct(res.premium - 1))} CapEx premium for ${inp.duration} of backup.`);
-  if (feasible) risks.push(`<b>Interconnection.</b> ${res.feasibility.reason} Queue times are typical values, not a site study.`);
+  const driver = res.sensitivity.tornado[0];
+  if (driver) risks.push(`<b>${driver.variable}</b> moves cost the most: annual cost ranges from ${hi(fmtMoney(driver.low_usd))} to ${hi(fmtMoney(driver.high_usd))}.`);
+  const gap = Math.min(1, m.annual_cfe) - m.hourly_cfe;
+  if (gap >= 0.03) risks.push(`<b>Hourly matching.</b> The mix is ${hi(pct(Math.min(1, m.annual_cfe)))} clean over the year but ${hi(pct(m.hourly_cfe))} hour by hour; if buyers or rules move to 24/7 accounting, Scope 2 rises from ${hi(fmtTons(em.market_annual_tons))} to ${hi(fmtTons(em.market_hourly_tons))}.`);
+  const credits = -c.components_per_mwh.credits;
+  if (credits > 0.5) risks.push(`<b>Tax policy.</b> Credits are worth ${hi(`${usd(credits)}/MWh`)} (${pct(credits / c.per_mwh)} of system cost) for eligible storage and firm clean resources.`);
+  const cheaper = res.regions.filter((r) => r.feasible && r.rto !== inp.rto).sort((a, b) => a.cost_per_mwh - b.cost_per_mwh)[0];
+  if (cheaper && cheaper.cost_per_mwh < c.per_mwh_post) risks.push(`<b>Location.</b> ${cheaper.rto} would cost ${hi(`${usd(cheaper.cost_per_mwh)}/MWh`)} for the same criteria (${pct(cheaper.hourly_cfe)} hourly clean).`);
+  if (res.mix_pct.natural_gas) risks.push(`<b>Fuel.</b> Gas supplies ${hi(pct(res.mix_pct.natural_gas))} of the energy and emits ${hi(fmtTons(em.scope1_tons))} a year on site.`);
+  risks.push(`<b>Screening estimates.</b> Lead times, queue waits, wholesale prices, the diesel backup cost and the hourly solar and wind shapes are estimates, not a site study.`);
+  risks.push(`<b>Hourly matching is somewhat optimistic.</b> It uses one average day per month; real hour-by-hour matching would be lower, especially for wind and solar.`);
   $("#sum-risks").innerHTML = risks.map((r) => `<li>${r}</li>`).join("");
+}
+
+// ------------------------------------------------------------------ render: methodology data table
+function renderDataTable(res) {
+  const names = {
+    nrel_atb_2024: "Technology costs", eia_capacity_factors: "Capacity factors", egrid_2022: "Grid emissions",
+    scope1_factors: "Combustion factors", iea_nze_benchmark: "Net-zero path", ira_incentives: "Tax credits",
+    capex_components: "CapEx split", hourly_profiles: "Hourly shapes", rto_hourly_sample: "Grid clean share", grid_prices: "Wholesale prices",
+  };
+  const units = (u) => (typeof u === "string" ? u : Object.entries(u || {}).map(([k, v]) => `${k.replace(/_/g, " ")}: ${v}`).join("; "));
+  $("#data-table tbody").innerHTML = Object.entries(res.data_meta).map(([k, m]) =>
+    `<tr><td>${names[k] || k}</td><td>${m.source || ""}</td><td>${m.vintage || ""}</td><td>${m.geography || ""}</td><td>${units(m.units)}</td><td>${m.status || ""}</td></tr>`).join("")
+    + `<tr><td>Interconnection</td><td>LBNL Queued Up: typical request-to-operation times by RTO</td><td>2024</td><td>7 RTOs / ISOs</td><td>years</td><td>summarized in the engine</td></tr>`;
 }
 
 // ------------------------------------------------------------------ run
@@ -231,6 +281,7 @@ function run() {
   $("#results-pane").classList.remove("hidden");
   renderDashboardText();
   renderSummary();
+  renderDataTable(S.result);
   S.dirty.add("dashboard");
   renderPage();
   revealCards();
@@ -244,16 +295,10 @@ form.addEventListener("submit", (e) => {
 });
 
 window.__onPyodideReady = async (meta) => {
-  const dates = Object.values(meta).map((m) => m.refreshed).sort();
+  const dates = Object.values(meta).map((m) => m.refreshed).filter(Boolean).sort();
   const asof = dates[dates.length - 1];
   $("#bar-ctx").textContent = `NREL ATB 2024 · EPA eGRID 2022 · EIA 860/923 · 7 RTOs / ISOs · data as of ${asof}`;
-  $("#data-asof").textContent = `Datasets last refreshed ${asof}.`;
-  try {
-    const res = await fetch("data/hourly_profiles.json");
-    S.hourly = await res.json();
-  } catch (e) {
-    console.warn("Could not load hourly profiles:", e);
-  }
+  $("#data-asof").textContent = `Datasets last refreshed ${asof}. Each file's _meta block records its source, vintage, geography and units. The values are curated seeds: the refresh scripts have not yet been run against the live sources.`;
   // Open with results for the default criteria so every page has something to read.
   run();
 };

@@ -1,180 +1,235 @@
-"""Orchestrator: picks an initial energy mix from inputs, then runs all calcs.
+"""Orchestrator: the single entry point called from JavaScript via Pyodide.
 
-This is the single entry point called from JavaScript via Pyodide.
+run_analysis(inputs) runs the decision, sizes the portfolio, balances it hour by
+hour, prices it, measures emissions, and then re-runs the engine for comparisons:
+other primary goals, every RTO, and sensitivity to costs and targets.
 
-Inputs dict keys (all strings unless noted):
-  primary_goal, reliability, carbon_goal, geography, primary_workload,
-  speed_to_power, cost_priority, rto, size_mw (int), type, ppa,
-  grid_relationship, resilience, duration, pue (float)
+Inputs (strings unless noted): primary_goal, reliability, carbon_goal, geography,
+primary_workload, speed_to_power, cost_priority, rto, size_mw (number), type,
+ppa, grid_relationship, resilience, duration, pue (number).
 """
 
-import json
+from . import assumptions as A
+from . import data as D
+from .calc.lcoe import params_with, capacity_factor, blended_lcoe
+from .calc.sizing import site_load, nameplate_mw, battery, backup_mw
+from .calc.balance import hourly_balance
+from .calc.emissions import emissions, trajectory
+from .calc.costs import annual_costs, capex_breakdown
+from .decision import constraints, scoring
+from .decision.feasibility import feasibility_flag
+from .decision.recommendations import top_five
 
-from .lcoe import blended_lcoe, blended_components
-from .capex import total_capex, capex_breakdown_by_tech
-from .emissions import scope1, scope2
-from .rto_signals import cfe_score
-from .feasibility import feasibility_flag
-from .recommendations import top_five
-from .ira import lcoe_with_ira
-from .resilience import apply_resilience, capex_premium
-from .grid import apply_grid_relationship
-from .sensitivity import tornado
-
-# Mix presets keyed by primary goal. Values are fractions that sum to 1.0.
-BASE_MIXES = {
-    "Cost": {
-        "natural_gas": 0.50, "wind": 0.25, "solar": 0.15, "bess": 0.05, "diesel": 0.05,
-    },
-    "Carbon": {
-        "solar": 0.30, "wind": 0.25, "nuclear": 0.15, "geothermal": 0.10,
-        "hydro": 0.10, "bess": 0.10,
-    },
-    "Reliability": {
-        "nuclear": 0.30, "natural_gas": 0.25, "solar": 0.15, "wind": 0.10,
-        "bess": 0.15, "diesel": 0.05,
-    },
-    "Balanced": {
-        "solar": 0.22, "wind": 0.18, "natural_gas": 0.20, "nuclear": 0.15,
-        "bess": 0.13, "hydro": 0.07, "geothermal": 0.05,
-    },
-}
+set_data_dir = D.set_data_dir   # kept for tests and callers that used optimizer.set_data_dir
 
 
-# Pyodide mounts data at /data; tests can override via set_data_dir().
-DATA_DIR = "/data"
+def evaluate(inputs: dict, data: dict, overrides=None, fixed=None) -> dict:
+    """One full run. `fixed` holds a built portfolio constant (used by sensitivity)."""
+    params = params_with(overrides)
+    rto = inputs["rto"]
+    load = site_load(float(inputs["size_mw"]), float(inputs.get("pue", 1.4)))
+    cfs = {t: capacity_factor(t, rto, data["eia_capacity_factors"], params) for t in A.GENERATION_TECHS}
+
+    cons = constraints.apply(inputs)
+    w = scoring.weights(inputs)
+    if fixed:
+        mix, table = fixed["mix"], fixed["table"]
+        plate, bess, bkp = fixed["nameplate"], fixed["bess"], fixed["backup_mw"]
+    else:
+        sc = scoring.scores(cons["eligible"], rto, cfs, data, params)
+        alloc = scoring.allocate(sc, w["final"], inputs)
+        mix, table = alloc["mix"], alloc["table"]
+        plate = nameplate_mw(mix, cfs, load["annual_mwh"])
+        bess = battery(load["facility_mw"], inputs)
+        bkp = backup_mw(load["facility_mw"], inputs.get("reliability"))
+
+    bal = hourly_balance(load, plate, cfs, data["hourly_profiles"], bess)
+    grid_i = data["egrid_2022"][rto]
+    em = emissions(load, bal, bkp, grid_i, data["scope1_factors"]["natural_gas"], inputs.get("ppa"))
+    premium = A.ISLAND_PREMIUM.get(inputs.get("duration"), 0.0) if inputs.get("resilience") == "Partial island" else 0.0
+    costs = annual_costs(load, plate, cfs, bal, bess, bkp, premium,
+                         data["nrel_atb_2024"], data["ira_incentives"], data["grid_prices"][rto], params)
+    target = A.HOURLY_CFE_TARGET if inputs.get("carbon_goal") == "24/7 Carbon-free" else None
+    return {
+        "inputs": inputs, "load": load, "cfs": cfs, "params": params,
+        "decision": {"weights": w, "table": table, "excluded": cons["excluded"],
+                     "rules": cons["rules"], "warnings": cons["warnings"]},
+        "mix_pct": mix,
+        "sizing": {"nameplate_mw": {t: round(v, 1) for t, v in plate.items()},
+                   "bess_mw": round(bess["mw"], 1), "bess_mwh": round(bess["mwh"], 1),
+                   "backup_mw": round(bkp, 1)},
+        "_built": {"mix": mix, "table": table, "nameplate": plate, "bess": bess, "backup_mw": bkp},
+        "balance": bal,
+        "matching": {"annual_cfe": round(bal["annual_cfe"], 3), "hourly_cfe": round(bal["hourly_cfe"], 3),
+                     "target": target or A.HOURLY_CFE_TARGET, "has_target": bool(target)},
+        "emissions": em,
+        "costs": costs,
+        "generation_lcoe": round(blended_lcoe(mix, cfs, data["nrel_atb_2024"], params), 2),
+        "premium": premium,
+        "feasibility": feasibility_flag(inputs),
+    }
 
 
-def set_data_dir(path: str) -> None:
-    """Point the loader at a different folder (used by pytest)."""
-    global DATA_DIR
-    DATA_DIR = path
+def _summary(r: dict) -> dict:
+    em = r["emissions"]
+    return {
+        "cost_per_mwh": r["costs"]["per_mwh_post"],
+        "annual_cfe": r["matching"]["annual_cfe"],
+        "hourly_cfe": r["matching"]["hourly_cfe"],
+        "emissions_t": em["scope1_tons"] + em["market_hourly_tons"],
+        "mix": r["mix_pct"],
+    }
 
 
-def _load_json(name: str) -> dict:
-    with open(f"{DATA_DIR}/{name}", "r") as f:
-        return json.load(f)
+def _alternatives(inputs, data):
+    return [{"goal": g, **_summary(evaluate({**inputs, "primary_goal": g}, data))}
+            for g in ("Cost", "Carbon", "Reliability", "Balanced")]
 
 
-def _adjust_for_carbon_goal(mix: dict, carbon_goal: str) -> dict:
-    """If user wants 24/7 CFE, strip gas/diesel/coal and renormalize."""
-    if carbon_goal == "24/7 Carbon-free":
-        mix = {k: v for k, v in mix.items() if k not in {"natural_gas", "diesel", "coal"}}
-    total = sum(mix.values())
-    if total == 0:
-        return mix
-    return {k: round(v / total, 3) for k, v in mix.items()}
+def _regions(inputs, data):
+    rows = []
+    for rto in ["CAISO", "ERCOT", "SPP", "MISO", "PJM", "NYISO", "ISO-NE"]:
+        r = evaluate({**inputs, "rto": rto}, data)
+        rows.append({"rto": rto, **_summary(r),
+                     "location_tons": r["emissions"]["location_tons"],
+                     "grid_intensity": data["egrid_2022"][rto],
+                     "grid_cf_share": data["rto_hourly_sample"].get(rto, {}).get("avg_cf_share"),
+                     "grid_price": data["grid_prices"][rto],
+                     "feasible": r["feasibility"]["flag"] == "Feasible"})
+    return rows
 
 
-def _normalize(mix: dict) -> dict:
-    total = sum(mix.values())
-    if total == 0:
-        return mix
-    return {k: round(v / total, 3) for k, v in mix.items()}
+def _tornado(inputs, data, base):
+    """Annual cost after credits when one driver moves, with the built portfolio held fixed."""
+    fixed = base["_built"]
+    ref = base["costs"]["annual_usd_post"]
+    pue = float(inputs.get("pue", 1.4))
+    cases = [
+        ("Gas price ±30%", {"fuel_mult": 0.7}, {"fuel_mult": 1.3}, None),
+        ("Technology CapEx ±20%", {"capex_mult": 0.8}, {"capex_mult": 1.2}, None),
+        ("Discount rate 5% / 9%", {"discount_rate": 0.05}, {"discount_rate": 0.09}, None),
+        ("Grid electricity price ±30%", {"grid_price_mult": 0.7}, {"grid_price_mult": 1.3}, None),
+        ("Wind & solar output ±10%", {"vre_cf_mult": 1.1}, {"vre_cf_mult": 0.9}, None),
+        (f"PUE {max(1.05, pue - 0.1):.2f} / {pue + 0.2:.2f}", None, None, (max(1.05, pue - 0.1), pue + 0.2)),
+    ]
+    rows = []
+    for label, lo, hi, pues in cases:
+        if pues:
+            a = evaluate({**inputs, "pue": pues[0]}, data, fixed=fixed)["costs"]["annual_usd_post"]
+            b = evaluate({**inputs, "pue": pues[1]}, data, fixed=fixed)["costs"]["annual_usd_post"]
+        else:
+            a = evaluate(inputs, data, lo, fixed)["costs"]["annual_usd_post"]
+            b = evaluate(inputs, data, hi, fixed)["costs"]["annual_usd_post"]
+        low, high = min(a, b), max(a, b)
+        rows.append({"variable": label, "low_usd": low, "high_usd": high,
+                     "low_delta": low - ref, "high_delta": high - ref, "swing": high - low})
+    rows.sort(key=lambda r: r["swing"], reverse=True)
+    return rows
+
+
+def _targets(inputs, data):
+    def run(over, label):
+        return {"label": label, **_summary(evaluate({**inputs, **over}, data))}
+    return {
+        "reliability": [run({"reliability": v}, v.split(" (")[0])
+                        for v in ("Standard (99.9%)", "High (99.99%)", "Five Nines (99.999%)")],
+        "carbon": [run({"carbon_goal": v}, v)
+                   for v in ("No mandate", "Annual Net-Zero", "24/7 Carbon-free")],
+    }
+
+
+def _resilience_options(inputs, data):
+    out = []
+    for mode, dur, label in [("Non-island", "n/a", "Grid-tied"), ("Partial island", "4 hr", "Island 4 hr"),
+                             ("Partial island", "24 hr", "Island 24 hr"), ("Partial island", "72 hr+", "Island 72 hr+")]:
+        r = evaluate({**inputs, "resilience": mode, "duration": dur}, data)
+        rows = {x["tech"]: x["capex"] for x in r["costs"]["capex_rows"]}
+        out.append({"label": label, "bess_mwh": r["sizing"]["bess_mwh"],
+                    "resilience_capex": round(rows.get("bess", 0) + rows.get("backup", 0) + rows.get("microgrid", 0)),
+                    "cost_per_mwh": r["costs"]["per_mwh_post"]})
+    return out
 
 
 def run_analysis(inputs: dict) -> dict:
-    """Main entry point. Returns a JSON-serializable result dict."""
-    atb        = _load_json("nrel_atb_2024.json")
-    egrid      = _load_json("egrid_2022.json")
-    eia        = _load_json("eia_capacity_factors.json")
-    rto_hourly = _load_json("rto_hourly_sample.json")
-    scope1_f   = _load_json("scope1_factors.json")
-    iea_nze    = _load_json("iea_nze_benchmark.json")
-    ira_data   = _load_json("ira_incentives.json")
-    capex_comp = _load_json("capex_components.json")
-    duck       = _load_json("duck_curve.json")
-
-    # ── 1. Build the base mix from primary goal + adjustments ──
-    mix = BASE_MIXES.get(inputs["primary_goal"], BASE_MIXES["Balanced"]).copy()
-    mix = _adjust_for_carbon_goal(mix, inputs["carbon_goal"])
-    mix = apply_grid_relationship(mix, inputs.get("grid_relationship", ""))
-    mix = apply_resilience(mix, inputs.get("resilience", "Non-island"),
-                           inputs.get("duration", "n/a"))
-    mix = _normalize(mix)
-
+    data = D.load_all()
+    base = evaluate(inputs, data)
     rto = inputs["rto"]
-    size_mw = float(inputs["size_mw"])
-    pue = float(inputs.get("pue", 1.4))
-    # PUE inflates total demand: total_load = IT_load × PUE
-    effective_mw = size_mw * pue
+    gas_factor = data["scope1_factors"]["natural_gas"]
 
-    premium = capex_premium(inputs.get("resilience", "Non-island"),
-                            inputs.get("duration", "n/a"))
+    tornado = _tornado(inputs, data, base)
+    fuel = next((r for r in tornado if r["variable"].startswith("Gas price")), None)
 
-    # ── 2. Cost & emissions ──
-    lcoe = blended_lcoe(mix, rto, atb, eia)
-    lcoe_post_ira = lcoe_with_ira(lcoe, mix, rto, atb, eia, ira_data)
-    capex = total_capex(mix, effective_mw, atb, premium=premium)
+    res = {k: v for k, v in base.items() if not k.startswith("_") and k not in ("params", "cfs")}
+    res["capacity_factors"] = {t: round(v, 3) for t, v in base["cfs"].items()}
+    res["capex_breakdown"] = capex_breakdown(base["costs"]["capex_rows"], data["capex_components"])
+    res["trajectory"] = trajectory(base["load"], base["balance"], base["sizing"]["backup_mw"],
+                                   data["egrid_2022"][rto], gas_factor, data["iea_nze_benchmark"]["trajectory"])
+    res["alternatives"] = _alternatives(inputs, data)
+    res["regions"] = _regions(inputs, data)
+    res["sensitivity"] = {"tornado": tornado, "targets": _targets(inputs, data),
+                          "base_annual_usd": base["costs"]["annual_usd_post"],
+                          "fuel_swing_usd": (fuel["high_usd"] - base["costs"]["annual_usd_post"]) if fuel else 0}
+    res["resilience_options"] = _resilience_options(inputs, data)
+    res["credits"] = {t: v for t, v in data["ira_incentives"].items()}
+    res["data_meta"] = {name: D.meta(name) for name in D.DATASETS}
+    res["recommendations"] = top_five(inputs, res)
+    res["tooltips"] = TOOLTIPS
+    return res
 
-    s2 = scope2(mix, rto, effective_mw, egrid)
-    s1 = scope1(mix, effective_mw, scope1_f)
 
-    cfe = cfe_score(mix, rto, rto_hourly)
-    feas = feasibility_flag(inputs)
-
-    # ── 3. Chart-feeding extras ──
-    lcoe_breakdown   = blended_components(mix, rto, atb, eia)
-    capex_stack      = capex_breakdown_by_tech(mix, effective_mw, atb, capex_comp, premium=premium)
-    sensitivity_rows = tornado(lcoe, capex, pue)
-    iea_curve        = iea_nze.get("trajectory", {})
-    duck_curve       = duck.get(rto, duck.get("_default", []))
-
-    results = {
-        "mix_pct": mix,
-        "blended_lcoe_per_mwh": lcoe,
-        "lcoe_post_ira": lcoe_post_ira,
-        "lcoe_components": lcoe_breakdown,
-        "total_capex_usd": capex,
-        "capex_breakdown": capex_stack,
-        "feasibility": feas,
-        "emissions": {**s2, "scope1_tons": s1},
-        "iea_nze": iea_curve,
-        "duck_curve": duck_curve,
-        "sensitivity": sensitivity_rows,
-        "cfe_internal": cfe,  # kept for reliability/cost scatter, not surfaced as a card
-        "pue": pue,
-        "effective_mw": effective_mw,
-        "rto": rto,
-        "premium": premium,
-        "tooltips": {
-            "lcoe":        {
-                "source": "NREL ATB 2024 — CapEx, O&M, fuel by tech & region.",
-                "assumptions": "7% discount rate, 30-yr lifetime, ATB Moderate scenario.",
-                "formula": "(CRF·CapEx + Fixed_OM)/(8760·CF/1000) + Var_OM + Fuel; mix-weighted.",
-                "method":  "Per-tech LCOE then weighted by selected mix shares.",
-            },
-            "lcoe_post_ira": {
-                "source": "IRS IRA §45/48 — ITC and PTC schedules.",
-                "assumptions": "30% ITC for solar/storage/geothermal/hydro; $27.5/MWh wind PTC; $15/MWh nuclear PTC.",
-                "formula": "ITC levelized via CRF; PTC subtracted directly $/MWh.",
-                "method":  "Mix-weighted credit subtracted from blended LCOE.",
-            },
-            "capex": {
-                "source": "NREL ATB 2024 capital cost ($/kW), per tech.",
-                "assumptions": "Effective MW = IT × PUE; resilience premium applied.",
-                "formula": "Σ (mix·effective_MW·1000·$/kW) × premium.",
-                "method":  "Mix-weighted, scaled by PUE-adjusted size and island premium.",
-            },
-            "scope1": {
-                "source": "EPA emission factors (CO2e lb/MWh) for fossil generation.",
-                "assumptions": "Gas 819, diesel 1630, coal 2100 lb/MWh; renewables 0.",
-                "formula": "Σ (mix·8760·effective_MW·factor) ÷ 2204.62.",
-                "method":  "Direct on-site combustion only — no upstream methane.",
-            },
-            "scope2": {
-                "source": "EPA eGRID 2022 — subregion grid emissions intensity.",
-                "assumptions": "Location-based uses raw grid intensity; market-based credits carbon-free share.",
-                "formula": "intensity·8760·effective_MW; market = (1 − cf_share)·location.",
-                "method":  "GHG Protocol Scope 2 dual reporting.",
-            },
-            "feasibility": {
-                "source": "LBNL Queued Up 2024 — interconnection queue waits by RTO.",
-                "assumptions": "Queue wait vs user's speed-to-power bucket.",
-                "formula": "Feasible if queue_years ≤ speed_to_power_years.",
-                "method":  "Lookup table per RTO; reason string returned.",
-            },
-        },
-    }
-    results["recommendations"] = top_five(inputs, results)
-    return results
+TOOLTIPS = {
+    "system_cost": {
+        "source": "NREL ATB 2024 costs, EIA capacity factors, RTO wholesale prices.",
+        "assumptions": "7% real discount rate; flat load at IT × PUE; exports valued at half the average price.",
+        "formula": "(annualized CapEx + O&M + fuel + storage + backup + grid imports − exports) ÷ annual MWh.",
+        "method": "Hourly dispatch over 12 representative days; after-credit view subtracts eligible tax credits.",
+    },
+    "generation_lcoe": {
+        "source": "NREL ATB 2024 (Moderate) by technology; EIA 860/923 regional capacity factors.",
+        "assumptions": "7% real discount rate; ATB asset lifetimes.",
+        "formula": "(CRF·CapEx + Fixed O&M) ÷ (8,760·CF/1,000) + Variable O&M + Fuel; weighted by energy share.",
+        "method": "Generation only; excludes storage, backup and grid purchases.",
+    },
+    "capex": {
+        "source": "NREL ATB 2024 $/kW; diesel genset cost illustrative.",
+        "assumptions": "Nameplate MW = energy share × annual MWh ÷ (8,760 × CF); 4-hour battery; backup by redundancy.",
+        "formula": "Σ MW × 1,000 × $/kW + battery + backup + island premium.",
+        "method": "Capital for the whole portfolio, whether owned or funded by a PPA developer.",
+    },
+    "annual_cfe": {
+        "source": "Hourly energy balance from NREL typical-year profiles.",
+        "assumptions": "Clean MWh in any hour count toward the year.",
+        "formula": "Σ clean generation ÷ Σ load.",
+        "method": "Annual matching, today's GHG Protocol market-based approach.",
+    },
+    "hourly_cfe": {
+        "source": "Hourly energy balance, 12 representative days.",
+        "assumptions": "Clean energy only counts in the hour it is used; batteries shift surplus at 85% round trip.",
+        "formula": "Σ min(clean supply + battery, load) ÷ Σ load.",
+        "method": "24/7 carbon-free energy (CFE) matching.",
+    },
+    "scope1": {
+        "source": "EPA GHG Emission Factors Hub: gas 819, diesel 1,630 lb CO₂e/MWh.",
+        "assumptions": "Gas runs only to fill hourly gaps; backup tested 24 full-load hours a year.",
+        "formula": "(gas MWh × 819 + backup MW × 24 × 1,630) ÷ 2,204.62.",
+        "method": "On-site combustion only; no upstream methane.",
+    },
+    "scope2_location": {
+        "source": "EPA eGRID 2022 grid intensity by RTO region.",
+        "assumptions": "PPA power arrives over the grid, so only on-site supply reduces it.",
+        "formula": "(annual MWh − on-site supply) × grid intensity ÷ 2,204.62.",
+        "method": "GHG Protocol Scope 2, location-based.",
+    },
+    "scope2_market": {
+        "source": "EPA eGRID 2022 (proxy for the residual mix).",
+        "assumptions": "Hourly: contracts cover only the same hour. Annual: contracts cover any hour.",
+        "formula": "Unmatched grid MWh × grid intensity ÷ 2,204.62.",
+        "method": "GHG Protocol Scope 2, market-based, shown hourly and annual.",
+    },
+    "feasibility": {
+        "source": "LBNL Queued Up: typical interconnection waits by RTO.",
+        "assumptions": "Applies to new grid-connected supply and large new loads.",
+        "formula": "Feasible if typical wait ≤ speed-to-power horizon.",
+        "method": "Hard pass/fail check, separate from the scoring.",
+    },
+}

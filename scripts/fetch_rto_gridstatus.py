@@ -1,19 +1,20 @@
 """Pull one representative week of hourly RTO generation via gridstatus.
 
 gridstatus wraps each RTO's public data feed in a single Python API.
-For v1 we only need the *average carbon-free share* per RTO (used to score
-24/7 CFE matching). The script also keeps the raw hourly frame so a future
-version can score true hour-by-hour matching.
+We keep the average carbon-free share of generation per RTO, shown in the
+regional comparison. Increase DAYS (up to 365) for a full-year average.
+
+    python scripts/fetch_rto_gridstatus.py
 """
 
 from __future__ import annotations
 
-import json
 from datetime import date, timedelta
-from pathlib import Path
 
 import gridstatus
 import pandas as pd
+
+from _common import write_dataset
 
 CFE_FUELS = {"solar", "wind", "hydro", "nuclear", "geothermal"}
 
@@ -27,14 +28,13 @@ RTOS = {
     "ISO-NE": gridstatus.ISONE,
 }
 
-OUT = Path(__file__).resolve().parents[1] / "data" / "rto_hourly_sample.json"
-META = OUT.parent / "_meta.json"
+DAYS = 7
 
 
 def cf_share_for(iso) -> float:
-    """Return average carbon-free share across the last 7 full days."""
+    """Return average carbon-free share across the last DAYS full days."""
     end = date.today() - timedelta(days=1)
-    start = end - timedelta(days=7)
+    start = end - timedelta(days=DAYS)
     df = iso().get_fuel_mix(start=start, end=end)
 
     # gridstatus returns wide-format: cols = fuel names, rows = timestamps.
@@ -48,21 +48,20 @@ def cf_share_for(iso) -> float:
 
 
 def main() -> None:
-    out = {"_source": f"gridstatus 7-day avg fetched {date.today().isoformat()}"}
+    failed = []
+    body = {}
     for name, iso in RTOS.items():
         try:
-            out[name] = {"avg_cf_share": round(cf_share_for(iso), 3)}
-            print(f"{name}: {out[name]}")
-        except Exception as exc:
+            body[name] = {"avg_cf_share": round(cf_share_for(iso), 3)}
+            print(f"{name}: {body[name]}")
+        except Exception as exc:  # keep going; report which RTOs failed
             print(f"{name}: skipped ({exc})")
-            out[name] = {"avg_cf_share": 0.30, "note": "fetch failed, default"}
-
-    OUT.write_text(json.dumps(out, indent=2))
-    print(f"Wrote {OUT}")
-
-    meta = json.loads(META.read_text()) if META.exists() else {}
-    meta["rto_hourly_sample"] = {"refreshed": date.today().isoformat(), "source": "gridstatus"}
-    META.write_text(json.dumps(meta, indent=2))
+            failed.append(name)
+    if failed:
+        raise SystemExit(f"Fetch failed for {failed}; not writing a partial file.")
+    end = date.today() - timedelta(days=1)
+    write_dataset("rto_hourly_sample", body, status="fetched",
+                  vintage=f"{(end - timedelta(days=DAYS)).isoformat()} to {end.isoformat()}")
 
 
 if __name__ == "__main__":

@@ -1,8 +1,22 @@
 {
-  "_source": "EPA Emission Factors for GHG Inventories (Hub, 2024). Heat rates from EIA AEO 2024.",
-  "_units": "lb CO2e per MWh of generation (combustion only)",
+  "_meta": {
+    "title": "On-site combustion emission factors",
+    "source": "EPA GHG Emission Factors Hub (2024) with EIA AEO 2024 heat rates",
+    "url": "https://www.epa.gov/climateleadership/ghg-emission-factors-hub",
+    "vintage": "2024",
+    "geography": "United States",
+    "units": "lb CO2e per MWh generated (combustion only)",
+    "status": "seed",
+    "notes": "Gas reflects an efficient combined-cycle or engine plant; diesel reflects emergency gensets. Upstream methane is not included.",
+    "refreshed": "2026-04-26"
+  },
   "natural_gas": 819,
-  "diesel":    1630,
-  "coal":      2100,
-  "solar": 0, "wind": 0, "geothermal": 0, "hydro": 0, "nuclear": 0, "bess": 0
+  "diesel": 1630,
+  "coal": 2100,
+  "solar": 0,
+  "wind": 0,
+  "geothermal": 0,
+  "hydro": 0,
+  "nuclear": 0,
+  "bess": 0
 }

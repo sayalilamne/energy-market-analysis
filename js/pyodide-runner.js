@@ -2,19 +2,23 @@
 // then exposes window.runAnalysis(inputs) for main.js to call.
 
 const PYODIDE_VERSION = "0.26.4";
+// The engine package, mounted at /energy (folders first). Keep in step with energy/.
+const PY_DIRS = ["calc", "decision"];
 const PY_FILES = [
   "__init__.py",
-  "capacity.py",
-  "lcoe.py",
-  "capex.py",
-  "emissions.py",
-  "rto_signals.py",
-  "feasibility.py",
-  "recommendations.py",
-  "ira.py",
-  "resilience.py",
-  "grid.py",
-  "sensitivity.py",
+  "assumptions.py",
+  "data.py",
+  "calc/__init__.py",
+  "calc/lcoe.py",
+  "calc/sizing.py",
+  "calc/balance.py",
+  "calc/emissions.py",
+  "calc/costs.py",
+  "decision/__init__.py",
+  "decision/constraints.py",
+  "decision/scoring.py",
+  "decision/feasibility.py",
+  "decision/recommendations.py",
   "optimizer.py",
 ];
 const DATA_FILES = [
@@ -27,7 +31,7 @@ const DATA_FILES = [
   "ira_incentives.json",
   "capex_components.json",
   "hourly_profiles.json",
-  "duck_curve.json",
+  "grid_prices.json",
   "_meta.json",
 ];
 
@@ -57,17 +61,17 @@ async function boot() {
 
   setStatus("Loading Python engine");
   pyodide.FS.mkdir("/energy");
-  for (const name of PY_FILES) {
-    await writeIntoFS(`/energy/${name}`, `energy/${name}`);
-  }
+  for (const dir of PY_DIRS) pyodide.FS.mkdir(`/energy/${dir}`);
+  await Promise.all(PY_FILES.map((name) => fetch(`energy/${name}`).then((r) => {
+    if (!r.ok) throw new Error(`Fetch failed: energy/${name}`);
+    return r.text();
+  }).then((text) => pyodide.FS.writeFile(`/energy/${name}`, text))));
 
   setStatus("Loading datasets");
   pyodide.FS.mkdir("/data");
-  for (const name of DATA_FILES) {
-    await writeIntoFS(`/data/${name}`, `data/${name}`);
-  }
+  await Promise.all(DATA_FILES.map((name) => writeIntoFS(`/data/${name}`, `data/${name}`)));
 
-  // Make `py` importable as a top-level package.
+  // Make the `energy` package importable.
   pyodide.runPython(`
 import sys
 if "/" not in sys.path:

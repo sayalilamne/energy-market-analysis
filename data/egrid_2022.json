@@ -1,11 +1,20 @@
 {
-  "_source": "EPA eGRID 2022 subregion averages, mapped to RTO. lb CO2e / MWh.",
-  "_default": 855.0,
-  "CAISO":  505.0,
-  "ERCOT":  812.0,
-  "SPP":    920.0,
-  "MISO":  1040.0,
-  "PJM":    824.0,
-  "NYISO":  540.0,
+  "_meta": {
+    "title": "Grid emissions intensity by RTO",
+    "source": "EPA eGRID 2022, subregion total output emission rates (CO2e)",
+    "url": "https://www.epa.gov/egrid/download-data",
+    "vintage": "2022 (released 2024)",
+    "geography": "eGRID subregions mapped to 7 RTOs/ISOs (CAISO, ERCOT, SPP, MISO, PJM, NYISO, ISO-NE)",
+    "units": "lb CO2e/MWh",
+    "status": "seed",
+    "notes": "Used for location-based Scope 2 and as a proxy for the market-based residual mix. scripts/fetch_egrid.py rebuilds it with generation-weighted subregion averages.",
+    "refreshed": "2026-04-26"
+  },
+  "CAISO": 505.0,
+  "ERCOT": 812.0,
+  "SPP": 920.0,
+  "MISO": 1040.0,
+  "PJM": 824.0,
+  "NYISO": 540.0,
   "ISO-NE": 560.0
 }
