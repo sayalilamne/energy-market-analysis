@@ -1,4 +1,4 @@
-# Energy Market Analysis Tool
+# Data Center Energy Mix & Infrastructure Strategy - Dashboard
 
 ## Project Goal
 
