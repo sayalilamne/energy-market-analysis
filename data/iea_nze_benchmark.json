@@ -1,32 +1,28 @@
 {
   "_meta": {
-    "title": "Net-zero power-sector intensity path",
-    "source": "IEA Net Zero Roadmap (2023 update), advanced-economy electricity emissions intensity, interpolated",
+    "title": "Illustrative net-zero power-sector intensity path",
+    "source": "Derived from the IEA Net Zero Roadmap (2023 update) milestone that advanced-economy electricity reaches net-zero emissions around 2035; straight line from about 720 lb CO2e/MWh (roughly the current advanced-economy average) in 2026",
     "url": "https://www.iea.org/reports/net-zero-roadmap-a-global-pathway-to-keep-the-15-0c-goal-in-reach",
     "vintage": "2023",
     "geography": "Advanced economies",
     "units": "lb CO2e/MWh",
-    "status": "seed — verify",
-    "notes": "Values are interpolated between published milestones and should be checked against the IEA data tables before external use.",
+    "status": "illustrative — benchmark shape, not IEA data",
+    "notes": "A reference line for the carbon-intensity chart only. It does not feed any result. Check the milestone year against the latest IEA edition before quoting it.",
     "refreshed": "2026-04-26"
   },
   "trajectory": {
     "2026": 720,
-    "2027": 660,
-    "2028": 600,
-    "2029": 540,
-    "2030": 480,
-    "2031": 420,
-    "2032": 365,
-    "2033": 310,
-    "2034": 255,
-    "2035": 200,
-    "2036": 165,
-    "2037": 130,
-    "2038": 105,
-    "2039": 80,
-    "2040": 60,
-    "2045": 20,
-    "2050": 5
+    "2027": 640,
+    "2028": 560,
+    "2029": 480,
+    "2030": 400,
+    "2031": 320,
+    "2032": 240,
+    "2033": 160,
+    "2034": 80,
+    "2035": 0,
+    "2040": 0,
+    "2045": 0,
+    "2050": 0
   }
 }

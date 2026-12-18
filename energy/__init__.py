@@ -6,5 +6,5 @@ Layout
   calc/            calculations: LCOE, sizing, hourly balance, emissions, costs
   decision/        decision logic: hard constraints, weighted scoring, feasibility,
                    recommendations
-  optimizer.py     orchestration: run_analysis(inputs) -> results for the dashboard
+  engine.py        orchestration: run_analysis(inputs) -> results for the dashboard
 """

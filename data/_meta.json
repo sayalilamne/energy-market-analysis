@@ -40,11 +40,11 @@
     "refreshed": "2026-04-26"
   },
   "iea_nze_benchmark": {
-    "title": "Net-zero power-sector intensity path",
-    "source": "IEA Net Zero Roadmap (2023 update), advanced-economy electricity emissions intensity, interpolated",
+    "title": "Illustrative net-zero power-sector intensity path",
+    "source": "Derived from the IEA Net Zero Roadmap (2023 update) milestone that advanced-economy electricity reaches net-zero emissions around 2035; straight line from about 720 lb CO2e/MWh (roughly the current advanced-economy average) in 2026",
     "vintage": "2023",
     "geography": "Advanced economies",
-    "status": "seed — verify",
+    "status": "illustrative — benchmark shape, not IEA data",
     "refreshed": "2026-04-26"
   },
   "ira_incentives": {

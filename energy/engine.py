@@ -20,7 +20,6 @@ from .decision import constraints, scoring
 from .decision.feasibility import feasibility_flag
 from .decision.recommendations import top_five
 
-set_data_dir = D.set_data_dir   # kept for tests and callers that used optimizer.set_data_dir
 
 
 def evaluate(inputs: dict, data: dict, overrides=None, fixed=None) -> dict:
@@ -227,7 +226,7 @@ TOOLTIPS = {
         "method": "GHG Protocol Scope 2, market-based, shown hourly and annual.",
     },
     "feasibility": {
-        "source": "LBNL Queued Up: typical interconnection waits by RTO.",
+        "source": "Illustrative typical waits by RTO, informed by LBNL Queued Up.",
         "assumptions": "Applies to new grid-connected supply and large new loads.",
         "formula": "Feasible if typical wait ≤ speed-to-power horizon.",
         "method": "Hard pass/fail check, separate from the scoring.",

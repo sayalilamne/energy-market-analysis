@@ -15,7 +15,7 @@ the developer funds the plant and the buyer pays it back through the PPA price.
 """
 
 from .. import assumptions as A
-from .lcoe import annual_fixed_cost_per_kw, capital_recovery_factor
+from .lcoe import capital_recovery_factor
 
 
 def _ptc_levelized(ptc: float, lifetime: int, rate: float) -> float:

@@ -177,3 +177,5 @@ pyrightconfig.json
 
 # Custom ignores
 AGENTS.md
+.claude/
+.DS_Store

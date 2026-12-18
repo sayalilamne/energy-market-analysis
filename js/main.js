@@ -87,7 +87,6 @@ function mixEntries(mix) {
   return Object.entries(mix).filter(([, v]) => v > 0).sort((a, b) => b[1] - a[1]);
 }
 const label = (t) => Charts.TECH_LABEL[t] || t;
-const kt = (t) => fmtTons(t);
 const totalEmissions = (em) => em.scope1_tons + em.market_hourly_tons;
 const fmtMw = (x) => `${Math.round(x).toLocaleString()} MW`;
 function genMw(res) {
@@ -124,7 +123,7 @@ function renderDecision(res) {
   const rows = d.table.map((r) => `<tr class="${r.share > 0 ? "" : "dim"}"><td><i class="key" style="background:${Charts.TECH_COLOR[r.tech]}"></i>${label(r.tech)}</td>${Charts.CRITERIA.map((c) => cell(r[c])).join("")}<td class="num">${r.total.toFixed(2)}${r.multiplier !== 1 ? ` <span class="mult">×${r.multiplier}</span>` : ""}</td><td class="num">${r.share > 0 ? hi(pct(r.share)) : "under 5%"}</td></tr>`).join("");
   const out = d.excluded.map((x) => `<tr class="out"><td><i class="key" style="background:${Charts.TECH_COLOR[x.tech]}"></i>${label(x.tech)}</td><td colspan="${Charts.CRITERIA.length + 2}">Excluded · ${x.rule}: ${x.reason}</td></tr>`).join("");
   $("#dm-table").innerHTML = `${head}<tbody>${rows}${out}</tbody>`;
-  $("#dm-how").innerHTML = `Weights in the header sum to 100%. Score = Σ weight × criterion score${d.table.some((r) => r.multiplier !== 1) ? " × grid-relationship multiplier" : ""}; energy share ∝ score³. Darker cells score higher.`;
+  $("#dm-how").innerHTML = `Weights in the header sum to 100%. Score = Σ weight × criterion score${d.table.some((r) => r.multiplier !== 1) ? " × grid-relationship multiplier" : ""}; energy share is proportional to score³. Darker cells score higher.`;
 
   const hard = d.rules.map((r) => `<li>${r}</li>`);
   hard.push(...d.excluded.map((x) => `<li class="x"><b>${label(x.tech)} excluded.</b> ${x.reason}.</li>`));
@@ -270,7 +269,7 @@ function renderDataTable(res) {
   const units = (u) => (typeof u === "string" ? u : Object.entries(u || {}).map(([k, v]) => `${k.replace(/_/g, " ")}: ${v}`).join("; "));
   $("#data-table tbody").innerHTML = Object.entries(res.data_meta).map(([k, m]) =>
     `<tr><td>${names[k] || k}</td><td>${m.source || ""}</td><td>${m.vintage || ""}</td><td>${m.geography || ""}</td><td>${units(m.units)}</td><td>${m.status || ""}</td></tr>`).join("")
-    + `<tr><td>Interconnection</td><td>LBNL Queued Up: typical request-to-operation times by RTO</td><td>2024</td><td>7 RTOs / ISOs</td><td>years</td><td>summarized in the engine</td></tr>`;
+    + `<tr><td>Interconnection</td><td>Typical waits by RTO, informed by LBNL Queued Up</td><td>2024</td><td>7 RTOs / ISOs</td><td>years</td><td>illustrative</td></tr>`;
 }
 
 // ------------------------------------------------------------------ run

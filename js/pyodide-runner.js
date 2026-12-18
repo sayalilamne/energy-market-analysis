@@ -19,7 +19,7 @@ const PY_FILES = [
   "decision/scoring.py",
   "decision/feasibility.py",
   "decision/recommendations.py",
-  "optimizer.py",
+  "engine.py",
 ];
 const DATA_FILES = [
   "nrel_atb_2024.json",
@@ -76,7 +76,7 @@ async function boot() {
 import sys
 if "/" not in sys.path:
     sys.path.insert(0, "/")
-from energy.optimizer import run_analysis
+from energy.engine import run_analysis
   `);
 
   // Expose meta for UI badge.

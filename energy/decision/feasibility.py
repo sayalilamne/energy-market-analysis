@@ -1,9 +1,11 @@
 """Interconnection feasibility: a hard pass/fail check on the timeline.
 
 New grid-connected supply and a large new load both wait in the RTO's
-interconnection process. Typical waits are summarized from LBNL "Queued Up"
-(median request-to-operation times by RTO). Feasible if the wait fits the
-speed-to-power horizon.
+interconnection process. The typical waits below are ILLUSTRATIVE screening
+values informed by LBNL "Queued Up" (which reports multi-year median waits from
+interconnection request to operation, shortest in ERCOT). Replace them with the
+latest edition's figures or a utility load study for a real site. Feasible if
+the wait fits the speed-to-power horizon.
 """
 
 from .. import assumptions as A

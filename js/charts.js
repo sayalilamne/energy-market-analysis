@@ -169,7 +169,7 @@ function renderTrajectory(id, t) {
       line: { color: PAL.yours, width: 2.5 }, marker: { size: 5 } },
     { x: t.years, y: t.annual, name: "Annual accounting", type: "scatter", mode: "lines",
       line: { color: PAL.blue, width: 2 } },
-    { x: t.years, y: t.iea, name: "IEA net-zero path", type: "scatter", mode: "lines",
+    { x: t.years, y: t.iea, name: "Illustrative net-zero path", type: "scatter", mode: "lines",
       line: { color: PAL.gray, width: 2, dash: "dash" } },
   ], { yaxis: { title: "lb CO₂e / MWh", rangemode: "tozero" }, xaxis: { dtick: 2 }, hovermode: "x unified" });
 }

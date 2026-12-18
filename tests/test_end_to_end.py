@@ -3,7 +3,7 @@
 import pytest
 
 from energy import assumptions as A
-from energy.optimizer import run_analysis
+from energy.engine import run_analysis
 
 REQUIRED_KEYS = {
     "load", "mix_pct", "sizing", "balance", "matching", "emissions", "costs",

@@ -1,0 +1,25 @@
+name: Tests
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'   # the browser runs Python 3.12 (Pyodide 0.26)
+      - run: pip install pytest
+      - name: Engine, data and loader tests
+        run: pytest -q
+      - name: Check the JavaScript parses
+        run: |
+          for f in js/*.js; do node --check "$f"; done

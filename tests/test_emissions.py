@@ -3,7 +3,7 @@
 import pytest
 
 from energy import assumptions as A
-from energy.optimizer import evaluate
+from energy.engine import evaluate
 
 
 def test_scope2_counts_only_grid_drawn_energy(base, datasets):

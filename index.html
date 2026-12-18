@@ -51,7 +51,7 @@
           <li><h3>Open the dashboard</h3><p>Go to <b>Dashboard</b>. The inputs sit on the left and stay in view while the results scroll on the right. The Generate button unlocks when the pill at the top says <b>Python engine ready</b>.</p></li>
           <li><h3>Describe the site</h3><p>Set the <b>data center size</b> (100 MW by default) and <b>PUE</b>, then pick the <b>RTO / ISO</b> and geography where it will connect. Each run analyses one fixed capacity.</p></li>
           <li><h3>Set the goals</h3><p>Choose the primary goal, reliability target, <b>carbon goal</b>, speed to power, PPA willingness, grid relationship and resilience mode.</p></li>
-          <li><h3>Generate the mix</h3><p>Click <b>Generate Optimal Energy Mix</b>. <b>Hard constraints</b> remove what cannot work, a <b>weighted decision matrix</b> scores the rest, and the mix is sized in MW, balanced hour by hour and priced.</p></li>
+          <li><h3>Generate the mix</h3><p>Click <b>Generate Recommended Mix</b>. <b>Hard constraints</b> remove what cannot work, a <b>weighted decision matrix</b> scores the rest, and the mix is sized in MW, balanced hour by hour and priced.</p></li>
           <li><h3>Explore the results</h3><p>Results cover the <b>decision</b>, <b>mix and hourly matching</b>, a <b>regional comparison</b>, <b>cost trade-offs</b> and <b>sensitivity</b>. Hover any <b>i</b> button to see the source, formula and assumptions behind a number.</p></li>
           <li><h3>Share the decision</h3><p>The <b>Executive summary</b> turns the current run into a one-page brief. <b>Methodology &amp; sources</b> lists every formula, dataset and limitation.</p></li>
         </ol>
@@ -95,7 +95,7 @@
     <section class="page" id="page-dashboard" aria-labelledby="h-dashboard">
       <div class="page-head">
         <div class="eyebrow">Dashboard</div>
-        <h2 class="page-title" id="h-dashboard">Set the criteria, generate the optimal energy mix<span class="info title-info" tabindex="0" role="note" aria-label="Set the site and criteria on the left, then click Generate. Hard constraints remove technologies that cannot work; a weighted decision matrix scores the rest; the chosen mix is sized in MW, balanced hour by hour, priced and compared across goals, regions and sensitivities. Hover any i button for the source and formula." data-tip="Set the site and criteria on the left, then click Generate. Hard constraints remove technologies that cannot work; a weighted decision matrix scores the rest; the chosen mix is sized in MW, balanced hour by hour, priced and compared across goals, regions and sensitivities. Hover any i button for the source and formula."></span></h2>
+        <h2 class="page-title" id="h-dashboard">Set the criteria, generate the recommended energy mix<span class="info title-info" tabindex="0" role="note" aria-label="Set the site and criteria on the left, then click Generate. Hard constraints remove technologies that cannot work; a weighted decision matrix scores the rest; the chosen mix is sized in MW, balanced hour by hour, priced and compared across goals, regions and sensitivities. Hover any i button for the source and formula." data-tip="Set the site and criteria on the left, then click Generate. Hard constraints remove technologies that cannot work; a weighted decision matrix scores the rest; the chosen mix is sized in MW, balanced hour by hour, priced and compared across goals, regions and sensitivities. Hover any i button for the source and formula."></span></h2>
       </div>
 
       <div class="grid g-side">
@@ -224,7 +224,7 @@
             </fieldset>
 
             <div class="generate">
-              <button type="submit" id="generate-btn" class="btn primary" disabled>Generate Optimal Energy Mix <span class="arr" aria-hidden="true">→</span></button>
+              <button type="submit" id="generate-btn" class="btn primary" disabled>Generate Recommended Mix <span class="arr" aria-hidden="true">→</span></button>
             </div>
           </form>
         </aside>
@@ -233,7 +233,7 @@
         <div class="stack" id="results-col">
           <div class="card empty" id="empty-state">
             <h2>Results will appear here</h2>
-            <p class="note">The Python engine is loading. Once it is ready, set the criteria on the left and click <b>Generate Optimal Energy Mix</b>.</p>
+            <p class="note">The Python engine is loading. Once it is ready, set the criteria on the left and click <b>Generate Recommended Mix</b>.</p>
           </div>
 
           <div class="stack hidden" id="results-pane">
@@ -286,9 +286,9 @@
                 <div class="cite">Hourly energy balance over 12 representative days</div>
               </div>
               <div class="card span-2">
-                <h2>Carbon intensity vs IEA net-zero path</h2><p class="sub">lb CO₂e per MWh consumed, as the grid decarbonizes 3% a year: hourly and annual accounting</p>
+                <h2>Carbon intensity vs a net-zero path</h2><p class="sub">lb CO₂e per MWh consumed, as the grid decarbonizes 3% a year: hourly and annual accounting</p>
                 <div id="chart-trajectory" class="chart short"></div>
-                <div class="cite">EPA eGRID 2022 · IEA Net Zero Roadmap (2023)</div>
+                <div class="cite">EPA eGRID 2022 · illustrative path to the IEA net-zero milestone</div>
               </div>
             </div>
 

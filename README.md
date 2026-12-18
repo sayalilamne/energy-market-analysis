@@ -1,263 +1,209 @@
 # Data Center Energy Mix & Infrastructure Strategy - Dashboard
 
-A decision tool for an energy team choosing what generation a data center should build or contract when it brings its own power (BYOG). It covers a **100 MW data center by default**. Set the site and criteria, and a Python engine running in the browser does four things:
+**What should a data center build or contract to power itself, and what does that choice cost in money, carbon and time?**
+
+[![Cover image showing the dashboard: site and criteria on the left; headline results for a 100 MW data center in PJM on the right, including system cost, capital cost, annual and hourly carbon-free share, emissions and interconnection feasibility](docs/images/cover.png)](https://sayalilamne.com/energy-market-analysis/)
+
+**[Open the live dashboard →](https://sayalilamne.com/energy-market-analysis/)**
+
+A decision tool for the energy mix of a Bring-Your-Own-Generation (BYOG) data center, 100 MW by default. You set the site and the criteria. A Python engine running in the browser then:
 
 - removes the options that cannot work;
-- scores the rest in a weighted decision matrix;
-- sizes the chosen mix in MW and balances it hour by hour;
+- scores the rest in a weighted decision matrix with visible weights;
+- sizes the mix in megawatts and balances it hour by hour;
 - prices it and compares it across goals, regions and sensitivities.
 
-Live: <https://sayalilamne.com/energy-market-analysis/>
+**The short answer:** for 100 MW of IT load in PJM with balanced goals, the recommended mix is 31% wind, 25% solar, 22% gas and 22% hydro (by energy). It costs **$81.7/MWh** after tax credits and needs **$1.07B** of capital. It is **78% carbon-free over the year but 75% hour by hour**. The same criteria cost **$63/MWh in ERCOT or SPP**.
 
-> **Fixed capacity.** Each run analyses one data-center size (IT MW × PUE) drawn as a flat load in every hour of the year. Phased build-out, load growth, partial utilization and demand flexibility are not modelled. To compare sizes, change the slider and run again.
+> A screening model built on public datasets and stated assumptions, for learning and portfolio use. It is not a site design or investment advice.
 
----
+**Contents:** [Business problem](#1-business-problem) · [Use case](#2-use-case) · [Methodology](#3-methodology) · [Data sources](#4-data-sources) · [Technical architecture](#5-technical-architecture) · [Results](#6-results) · [Validation](#7-validation) · [Limitations](#8-limitations) · [Live demo](#9-live-demo) · [Roadmap](#10-future-roadmap)
 
-## Repository layout
+## 1. Business problem
 
-| Folder | What it holds |
+Large data centers increasingly bring their own generation instead of waiting for the grid. That means one early decision: which mix of solar, wind, firm clean power, gas, batteries and backup to build or contract. It locks in cost, emissions and the date the site can energize.
+
+The trade-offs pull against each other:
+
+- **Cost.** Gas and wind are cheap per MWh. Hydro, geothermal and nuclear are firm but expensive or slow.
+- **Carbon.** A mix can be 100% clean over a year and still run on fossil power at night. Buyers and the GHG Protocol are moving toward hourly (24/7) matching.
+- **Reliability.** Solar and wind need storage and backup to serve a flat load.
+- **Time.** Interconnection queues and build times differ by region and technology.
+
+The dashboard answers: given my goals and constraints, which mix should I start from, how big is it in MW, what does it cost, how clean is it hour by hour, and where else would it work better?
+
+## 2. Use case
+
+| Who | What they use it for |
 |---|---|
-| `energy/assumptions.py` | Every modelling choice that is not a dataset: load model, eligibility rules, lead times, firm-capacity values, criterion weights, battery and backup sizing. Illustrative values are marked. |
-| `energy/data.py` | Loads `data/*.json` and separates each file's `_meta` block from its values. |
-| `energy/calc/` | Energy calculations only: `lcoe.py` (capacity factors, CRF, LCOE), `sizing.py` (load, energy share → MW, battery, backup), `balance.py` (hourly energy balance, annual and hourly matching), `emissions.py` (Scope 1 and 2), `costs.py` (annual cost of supply and CapEx). |
-| `energy/decision/` | Decision logic: `constraints.py` (hard pass/fail rules), `scoring.py` (weights, scores and shares), `feasibility.py` (interconnection timeline), `recommendations.py` (rules that turn results into next steps). |
-| `energy/optimizer.py` | Orchestration. It exposes `run_analysis(inputs)`, which runs everything above and re-runs it for the goal, region and sensitivity comparisons. |
-| `data/` | Public datasets. Each file starts with `_meta`: source, URL, vintage, geography, units, status and refresh date. |
-| `js/` | UI only. `pyodide-runner.js` loads the engine, `main.js` reads inputs and writes text, `charts.js` draws Plotly charts. No analytical calculation happens in JavaScript. |
-| `scripts/` | Repeatable data refresh. See [scripts/README.md](scripts/README.md). |
-| `tests/` | pytest suite: feasibility rules, hard constraints, scoring, energy balance, emissions, LCOE and the end-to-end result. |
+| Data center energy and site-selection teams | A first-pass mix and cost for a candidate site, and how it changes by region |
+| Sustainability leads | The gap between annual and hourly carbon-free claims, and Scope 1 and 2 under each |
+| Procurement teams | How much capacity to contract, and which drivers (financing, CapEx, gas price) move cost most |
+| Program managers and executives | A one-page executive summary with recommendations and watch-outs |
 
-Run the tests:
+## 3. Methodology
 
-```bash
-pip install -r requirements-dev.txt
-pytest
-```
+The engine runs in this order:
 
-Run the site locally (any static server):
+1. **Hard constraints (pass or fail).**
+   - No new coal.
+   - Geothermal only in CAISO; no new hydro in ERCOT or SPP.
+   - Lead time must fit the speed-to-power window.
+   - No fossil generation under a carbon goal.
+   - On-site resources only when PPAs are ruled out.
+2. **Soft preferences (weights).** The primary goal sets the weights on five criteria: cost, carbon, firm capacity, speed to power and regional resource. Preferences such as cost priority or a five-nines reliability target add weight to one criterion, and the weights are rescaled to 100%.
+3. **Scores and shares.**
+   - Each eligible technology scores 0 to 1 on each criterion. For example, its cost score is the cheapest regional LCOE ÷ its own LCOE.
+   - Total score = Σ weight × score.
+   - Energy share is proportional to score³. Shares under 5% are dropped.
+4. **Sizing.** Nameplate MW = energy share × annual MWh ÷ (8,760 × capacity factor). Batteries (4-hour) and backup gensets are sized from the carbon goal, reliability target and resilience mode.
+5. **Hourly balance.** One average day per month is simulated, hour by hour. This gives the annual and hourly carbon-free share, gas dispatch, grid top-up and exports.
+6. **Cost and emissions.**
+   - All-in system cost per MWh, before and after federal tax credits.
+   - Scope 1.
+   - Scope 2, location-based and market-based.
+7. **Comparisons.** The engine re-runs itself for every primary goal, every RTO, each reliability and carbon target, each island-mode duration, and low and high values of six cost drivers.
 
-```bash
-python3 -m http.server 8765
-```
+Every formula, both weight tables and a step-by-step worked example are in **[docs/METHODOLOGY.md](docs/METHODOLOGY.md)**.
 
----
+## 4. Data sources
 
-## Decision methodology
+Every file in `data/` starts with a `_meta` block: source, URL, vintage, geography, units and status.
 
-### 1. Hard constraints (pass or fail)
-
-These rules are applied before any scoring. A technology that fails one can never enter the mix, however well it would score.
-
-| Rule | Removes |
-|---|---|
-| No new coal | Coal, always |
-| Resource availability | Geothermal outside CAISO. New hydro in ERCOT and SPP. |
-| Speed to power | Any technology whose lead time exceeds the window. Lead times: solar 1.5, gas 2, wind 2.5, hydro and geothermal 4, nuclear 6 years. Nuclear assumes contracting an existing plant or a restart. |
-| Carbon goal | Natural gas, under annual net-zero or 24/7 carbon-free |
-| No PPA | Everything except on-site solar and gas |
-| Interconnection | Nothing is removed, but the run is flagged *Not feasible* if the RTO's typical queue wait (LBNL Queued Up) exceeds the window |
-
-A geography that does not match the RTO is a warning, not an exclusion.
-
-### 2. Soft preferences (weights)
-
-Five criteria are weighted. The primary goal sets the baseline:
-
-| Goal | Cost | Carbon | Firm capacity | Speed | Regional resource |
-|---|---|---|---|---|---|
-| Cost | 50% | 10% | 20% | 10% | 10% |
-| Carbon | 15% | 50% | 15% | 10% | 10% |
-| Reliability | 15% | 10% | 50% | 10% | 15% |
-| Balanced | 25% | 25% | 25% | 10% | 15% |
-
-Each soft preference then adds weight to one criterion, and the weights are rescaled to 100%:
-
-| Preference | Criterion | Weight added |
-|---|---|---|
-| Cost priority: Minimize cost | Cost | +10 pts |
-| Cost priority: Performance first | Firm capacity | +10 pts |
-| Reliability: High | Firm capacity | +5 pts |
-| Reliability: Five nines | Firm capacity | +10 pts |
-| Speed to power under 2 years | Speed | +10 pts |
-| Carbon goal: annual net-zero | Carbon | +10 pts |
-| Carbon goal: 24/7 | Firm capacity | +10 pts |
-
-The grid relationship multiplies scores. RE + storage multiplies solar, wind and hydro by 1.3. Gas bridge multiplies gas by 1.3.
-
-### 3. Scores (0 to 1)
-
-| Criterion | Score |
-|---|---|
-| Cost | Cheapest regional LCOE ÷ this technology's LCOE |
-| Carbon | 1 for carbon-free. For gas, 1 − gas intensity ÷ regional grid intensity. |
-| Firm capacity | Share of nameplate counted on at peak, ELCC-style. Nuclear 0.95, geothermal 0.90, gas 0.80, hydro 0.60, wind 0.30, solar 0.15. |
-| Speed | 1 − lead time ÷ 10 years |
-| Regional resource | Regional capacity factor ÷ best RTO for that technology (1 for fuel-based) |
-
-Total score = Σ weight × score (× multiplier).
-
-Energy share ∝ score³. Shares under 5% are dropped, and the rest are rescaled to 100%.
-
-### 4. Energy calculations
-
-```
-Load        = IT MW × PUE, flat for 8,760 hours
-CRF         = r(1+r)^n / ((1+r)^n − 1), r = 7% real
-LCOE        = (CRF × CapEx + Fixed O&M) / (8.76 × CF) + Variable O&M + Fuel
-Nameplate   = energy share × annual MWh / (8,760 × CF)
-Battery     = 4-hour, sized 10% / 25% / 50% of load by carbon goal
-              (+15% for RE + storage; 100% of load for island mode)
-Backup      = 115% / 130% / 200% of load (N+1 / N+2 / 2N)
-```
-
-The hourly balance runs one representative day per month, weighted by days in the month:
-
-- **Solar and wind** follow NREL typical-year shapes, rescaled to the RTO's capacity factor.
-- **Hydro, geothermal and nuclear** run flat at their capacity factor.
-- **The battery** charges from clean surplus and discharges into shortfalls (85% round trip).
-- **Gas** fills the remaining gap up to its nameplate.
-- **The grid** covers whatever is left.
-- **Clean surplus** the battery cannot store is exported.
-
-### 5. Annual vs hourly (24/7) carbon-free matching
-
-| Measure | Formula | Meaning |
-|---|---|---|
-| Annual CFE | Σ clean MWh ÷ Σ load MWh | Clean energy over the year, in any hour. This is today's GHG Protocol market-based approach. |
-| Hourly CFE | Σ min(clean + battery, load) ÷ Σ load | Clean energy used in the same hour. 24/7 targets 90%. |
-
-Hourly matching can never beat annual matching. A midday solar surplus cannot serve the night unless a battery moves it.
-
-### 6. Cost and emissions
-
-- **System cost ($/MWh consumed)** = (annualized CapEx + fixed and variable O&M + fuel + battery + backup + island premium + grid imports × wholesale price − exports × 50% of wholesale) ÷ annual MWh. It is shown before and after federal tax credits.
-- **Tax credits.** Under the 2025 law, new wind and solar get no credit. Storage, hydro, geothermal and nuclear keep theirs. PTCs are paid for 10 years and levelized over the asset life.
-- **Scope 1** = gas MWh × 819 + backup MW × 24 test hours × 1,630 (lb CO₂e), ÷ 2,204.62.
-- **Scope 2, location-based** = grid-drawn MWh × eGRID intensity. Power bought through a PPA still arrives over the grid, so only on-site supply lowers it.
-- **Scope 2, market-based** = unmatched MWh × eGRID intensity. It is shown with hourly matching and with annual matching.
-
-On-site gas is counted only in Scope 1, never again in Scope 2.
-
-### 7. Comparisons and sensitivity
-
-The engine re-runs itself for:
-
-- each primary goal (goal trade-offs);
-- each of the 7 RTOs (regional comparison of mix, cost, matching and emissions);
-- each reliability level and carbon goal (target sensitivity);
-- each island-mode duration;
-- low and high values of gas price, technology CapEx, discount rate, grid price, wind and solar output, and PUE. For these, the built portfolio is held fixed (tornado).
-
----
-
-## Worked example: 100 MW in PJM, dashboard defaults
-
-**Inputs:**
-
-- Balanced goal, standard reliability, no carbon mandate.
-- Mid-Atlantic, PJM, 2 to 5 years to power.
-- Balanced cost priority, virtual PPA, mixed-fleet grid relationship.
-- Non-island resilience, PUE 1.40.
-
-1. **Load.** 100 MW IT × 1.40 = **140 MW** facility load, which is 140 × 8,760 = **1,226,400 MWh** a year.
-2. **Hard constraints.**
-   - Coal is never eligible.
-   - Geothermal is removed: there is no developable resource in PJM.
-   - Nuclear is removed: about 6 years of lead time exceeds the 5-year window.
-   - Eligible: wind, solar, natural gas and hydro.
-3. **Weights.** Balanced baseline (25 / 25 / 25 / 10 / 15). No preference adds weight.
-4. **Scores and shares.**
-
-   | Technology | Cost | Carbon | Firm | Speed | Resource | Score | Share |
-   |---|---|---|---|---|---|---|---|
-   | Wind (LCOE $53.1) | 0.98 | 1.00 | 0.30 | 0.75 | 0.76 | 0.759 | 31% |
-   | Solar (LCOE $59.5) | 0.87 | 1.00 | 0.15 | 0.85 | 0.79 | 0.709 | 25% |
-   | Natural gas (LCOE $52.0) | 1.00 | 0.01 | 0.80 | 0.80 | 1.00 | 0.682 | 22% |
-   | Hydro (LCOE $141.5) | 0.37 | 1.00 | 0.60 | 0.60 | 0.80 | 0.672 | 22% |
-
-   - Wind: 0.25×0.98 + 0.25×1.00 + 0.25×0.30 + 0.10×0.75 + 0.15×0.76 = **0.759**.
-   - Gas scores almost 0 on carbon. PJM's grid (824 lb/MWh) is about as carbon-intensive as a gas plant (819 lb/MWh), so gas on site does not cut emissions there.
-5. **Capacity.**
-   - Solar needs 0.252 × 1,226,400 ÷ (8,760 × 0.22) = **160 MW** for a quarter of the energy.
-   - Wind needs **135 MW**, hydro **84 MW** and gas **57 MW**.
-   - The battery is 14 MW / 56 MWh, and backup gensets are 161 MW (N+1).
-6. **Hourly balance.**
-   - Clean generation is **78%** of annual consumption (annual CFE).
-   - Clean energy used in the same hour is **75%** (hourly CFE).
-   - Gas runs at a 57% capacity factor to fill nights and calm hours.
-   - 2% of consumption comes from the grid; 2% is exported.
-7. **Cost.**
-   - System cost is **$90.3/MWh** before credits and **$81.7/MWh** after (hydro's ITC and the battery ITC).
-   - Generation-only LCOE is $73.5/MWh. Backup gensets add $14.1/MWh.
-   - Capital across the portfolio is **$1.07B**.
-8. **Emissions.**
-   - Scope 1 is **108,500 t** a year (gas plus genset testing).
-   - Location-based Scope 2 is **352,100 t**. All energy arrives over the grid under a virtual PPA.
-   - Market-based Scope 2 is **6,700 t** with hourly matching, and 0 t with annual matching.
-9. **Feasibility.** PJM's typical wait of about 5 years fits the 2-to-5-year window, so the run is **Feasible**. The timing is tight, and the first recommendation says so.
-10. **Comparisons.**
-    - The same criteria cost $62.8/MWh in ERCOT and $63.1/MWh in SPP, against $81.7 in PJM.
-    - The discount rate is the biggest cost driver: −$15.1M / +$16.1M a year for 5% / 9%.
-
----
-
-## Inputs
-
-| # | Input | Type | Used as |
+| Data | Source | Vintage | Status |
 |---|---|---|---|
-| 1 | Primary goal | Cost / Carbon / Reliability / Balanced | Baseline weights |
-| 2 | Energy reliability | 99.9% / 99.99% / 99.999% | Soft preference + backup sizing |
-| 3 | Carbon goal | No mandate / Annual net-zero / 24/7 | Hard constraint + soft preference + battery sizing |
-| 4 | Geography | 4 regions | Consistency check with the RTO |
-| 5 | Primary workload | AI training / inference / mixed cloud / HFT | Recorded only (load is flat) |
-| 6 | Speed to power | < 2 / 2–5 / 5+ years | Hard constraint + feasibility |
-| 7 | Cost priority | Minimize cost / Balanced / Performance first | Soft preference |
-| 8 | RTO / ISO | 7 markets | All regional data |
-| 9 | Data center size | 50–1,000 MW IT, default 100 | Load |
-| 10 | Type | Enterprise / Colocation / Hyperscale | Recorded only |
-| 11 | PPA willingness | Virtual / Physical / None | Hard constraint (None = on-site only) |
-| 12 | Grid relationship | RE + storage / Mixed fleet / Gas bridge | Score multiplier + battery sizing |
-| 13 | Resilience mode | Non-island / Partial island (4, 24, 72+ h) | Battery sizing + microgrid premium |
-| 14 | PUE | 1.05–2.0 | Load |
+| Technology cost and performance | NREL Annual Technology Baseline, Moderate scenario | 2024 | Curated seed |
+| Capacity factors by RTO | EIA Form 860 and Form 923 | 2023 | Curated seed |
+| Grid emissions intensity by RTO | EPA eGRID (CO₂e output rates) | 2022 | Curated seed |
+| Combustion emission factors | EPA GHG Emission Factors Hub | 2024 | Curated seed |
+| Federal tax credits | IRA §45Y / §48E / §45U, as amended in July 2025 (P.L. 119-21) | 2025 | Policy summary |
+| Hourly solar and wind shapes | NREL PVWatts and WIND Toolkit typical-year shapes | Typical year | Illustrative |
+| Wholesale prices by RTO | RTO hub day-ahead averages | 2024 | Illustrative |
+| Grid clean share by RTO | RTO fuel-mix feeds via gridstatus | Sample week | Curated seed |
+| CapEx split by component | NREL ATB, LBNL | 2024 | Illustrative |
+| Net-zero benchmark line | Derived from the IEA Net Zero Roadmap milestone | 2023 | Illustrative |
+| Interconnection waits, lead times, firm-capacity values | Screening assumptions in `energy/assumptions.py`, informed by LBNL Queued Up and RTO capacity accreditation | | Illustrative |
 
-## Data
+Refresh scripts for the fetched datasets are in `scripts/`, with steps in [scripts/README.md](scripts/README.md).
 
-| Dataset | Source | Vintage | Geography | Used for |
-|---|---|---|---|---|
-| `nrel_atb_2024.json` | NREL Annual Technology Baseline | 2024 | U.S. | CapEx, O&M, fuel, lifetime |
-| `eia_capacity_factors.json` | EIA-860 / EIA-923 | 2023 | 7 RTOs | Regional capacity factors |
-| `egrid_2022.json` | EPA eGRID | 2022 | 7 RTOs | Scope 2 intensity |
-| `scope1_factors.json` | EPA GHG Emission Factors Hub | 2024 | U.S. | Scope 1 factors |
-| `iea_nze_benchmark.json` | IEA Net Zero Roadmap | 2023 | Advanced economies | Intensity benchmark |
-| `ira_incentives.json` | IRA as amended in 2025 (P.L. 119-21) | 2025 | U.S. | Tax credits |
-| `capex_components.json` | NREL ATB, LBNL | 2024 | U.S. | CapEx split (chart only) |
-| `hourly_profiles.json` | NREL PVWatts / WIND Toolkit shapes | Typical year | U.S. average | Hourly balance |
-| `rto_hourly_sample.json` | RTO fuel mix via gridstatus | Sample week | 7 RTOs | Grid clean share (context) |
-| `grid_prices.json` | RTO hub day-ahead averages | 2024 | 7 RTOs | Grid imports and exports |
+## 5. Technical architecture
 
-Each file's `_meta` block marks its status (`seed`, `fetched`, `illustrative`). Read the status before using a number outside screening.
+```
+Browser (GitHub Pages, static files)
+ ├─ index.html, css/            four pages: Instructions, Dashboard, Executive summary, Methodology
+ ├─ js/pyodide-runner.js        loads Python 3.12 (Pyodide) and mounts energy/ and data/
+ ├─ js/main.js                  reads inputs, calls run_analysis(), writes text and tables
+ ├─ js/charts.js                draws 14 Plotly charts from the engine's numbers
+ └─ energy/  (Python, standard library only)
+     ├─ assumptions.py          every modelling choice that is not a dataset
+     ├─ data.py                 loads data/*.json and their _meta blocks
+     ├─ calc/                   LCOE, sizing, hourly balance, emissions, costs
+     ├─ decision/               hard constraints, weighted scoring, feasibility, recommendations
+     └─ engine.py               run_analysis(): one run plus about 30 comparison re-runs
+```
 
-## Limitations
+- **No analytical calculation happens in JavaScript.** The browser and the test suite run the same Python files.
+- **There is no server.** A full run, including all comparisons, takes well under a second.
+- **Data refresh** (`scripts/`, pandas) is separate from the site and runs only on a developer's machine.
 
-- **One fixed capacity** per run, at full load all year.
-- **Representative days.** Hourly matching uses 12 average days. This smooths out multi-day weather and overstates true 8,760-hour matching.
-- **Data refresh not yet run.** The datasets are curated seed values. The refresh scripts were rewritten in December 2026 and have not yet been run against the live sources; see [scripts/README.md](scripts/README.md).
+## 6. Results
+
+Dashboard defaults: 100 MW IT, PUE 1.40, PJM, balanced goal, standard reliability, no carbon mandate.
+
+| Result | Value |
+|---|---|
+| Recommended mix (energy) | Wind 31%, solar 25%, natural gas 22%, hydro 22% |
+| Capacity to build or contract | 160 MW solar, 135 MW wind, 84 MW hydro, 57 MW gas, 14 MW / 56 MWh battery, 161 MW backup |
+| System cost | $90.3/MWh before credits, $81.7/MWh after |
+| Capital cost | $1.07B |
+| Carbon-free share | 78% annual, 75% hourly |
+| Emissions | Scope 1: 108,500 t. Scope 2: 352,100 t location-based, 6,700 t market-based (hourly) |
+| Interconnection | Feasible, but PJM's typical wait uses the whole 5-year window |
+
+[![Weighted decision matrix: each technology's 0 to 1 score on five weighted criteria, its total score and energy share, with excluded technologies and the reason](docs/images/decision.png)](https://sayalilamne.com/energy-market-analysis/#dashboard)
+
+**What the model shows**
+
+- **Energy share is not capacity.** A 25% solar share needs 160 MW of panels for a 140 MW load, because solar runs at about 22% of its rating in PJM.
+- **Annual and hourly matching diverge.** Midday is fully clean, while nights run on gas. Going to annual net-zero raises cost to $90/MWh; 24/7 raises it to $95/MWh and lifts hourly matching to 94%.
+- **Location matters as much as technology.** ERCOT and SPP reach $63/MWh on strong wind and low prices. CAISO has the highest hourly match (82%) because geothermal is available there.
+- **Financing dominates.** Moving the discount rate from 5% to 9% shifts annual cost by about $31M. Gas price moves it by $5M.
+- **Reliability is a backup cost.** Five nines (2N backup) adds about $11/MWh over standard reliability.
+
+[![Annual vs hourly carbon-free matching: share of each hour's load met by clean energy, by month and hour, fully clean at midday and about half clean at night](docs/images/matching.png)](https://sayalilamne.com/energy-market-analysis/#dashboard)
+
+[![Regional comparison: system cost by RTO on a US map, and the energy mix the decision matrix picks in each RTO](docs/images/regions.png)](https://sayalilamne.com/energy-market-analysis/#dashboard)
+
+## 7. Validation
+
+| Layer | What it checks |
+|---|---|
+| Known answers (worked example) | The README and methodology numbers are recomputed by hand from the raw datasets: LCOE, wind score, shares, solar MW, location-based Scope 2. The engine must match them |
+| Energy balance | In every hour of 5 contrasting scenarios: clean + gas + grid = load, and clean + battery discharge = clean used + charge + export. Annual totals close, and hourly matching never exceeds annual |
+| Hard constraints | Coal is never eligible; geothermal only in CAISO; carbon goals remove gas; short timelines remove slow builds; no PPA leaves only on-site resources; every exclusion has a reason |
+| Scoring | Weights sum to 100%; preferences shift weight; scores stay in 0 to 1; the total equals the weighted sum; higher scores get larger shares; excluded technologies never appear |
+| Emissions accounting | No double counting of gas between Scope 1 and 2; hourly market-based ≥ annual; magnitudes in range |
+| End to end | Result shape, regional and sensitivity outputs, every dataset documents its source and units, and the browser loader lists every engine and data file |
+
+**65 tests** run on every push (GitHub Actions), with a parse check of the JavaScript.
+
+To confirm the tests have teeth, I planted six bugs one at a time. Each one failed tests:
+
+| Planted bug | Tests failed |
+|---|---|
+| Size capacity without the capacity factor | 6 |
+| Count on-site gas again in Scope 2 | 2 |
+| Batteries with no round-trip losses | 3 |
+| Let coal back into the mix | 48 |
+| Ignore the speed-to-power constraint | 8 |
+| Change the discount rate from 7% to 6% | 8 |
+
+The known-answer test also caught a documentation error. An earlier write-up said all energy reaches the site over the grid; on-site gas does not, and it is counted in Scope 1 instead.
+
+**What the tests cannot prove.** They confirm the code follows its stated method and stays physically consistent. They cannot confirm the screening assumptions, which is why every dataset and assumption is labelled with its source and status.
+
+## 8. Limitations
+
+- **One fixed capacity per run.** The site is modelled at full load in every hour. Phased build-out, load growth, partial utilization and demand flexibility are not modelled.
+- **Representative days.** Hourly matching uses one average day per month. That smooths out multi-day calm or cloudy spells, so real 8,760-hour matching would be lower.
 - **Scoring, not optimization.** The mix comes from a transparent weighted matrix, not a least-cost capacity-expansion model.
-- **Screening estimates.** Lead times, firm-capacity values, diesel genset cost, island premiums, wholesale prices and hourly solar and wind shapes are estimates, not sourced figures. Each is marked `illustrative` in its data file.
-- **Residual mix.** Market-based Scope 2 uses eGRID as a proxy for the residual mix.
+- **Screening estimates.** Lead times, interconnection waits, firm-capacity values, the diesel backup cost, island premiums, wholesale prices and hourly shapes are estimates. Each is marked *illustrative* in the data or in `energy/assumptions.py`.
+- **Data refresh not yet run.** The committed datasets are curated seed values. The refresh scripts were rewritten in December 2026 and have not yet been run against the live sources.
+- **Tax credits** follow the 2025 law as summarized in `data/ira_incentives.json`; confirm with tax counsel.
+- **Market-based Scope 2** uses eGRID as a proxy for the residual mix.
 - **Not modelled:** transmission upgrades, land, permitting and retail tariffs.
 
-## Technologies
+## 9. Live demo
 
-- Python 3 (standard library only in the browser, via Pyodide 0.26)
-- Plotly.js
-- pytest
-- pandas, requests and gridstatus, for the refresh scripts only
-- GitHub Pages
+**[sayalilamne.com/energy-market-analysis](https://sayalilamne.com/energy-market-analysis/)**
 
-## UX
+The page loads Python in the browser, which takes a few seconds the first time. A two-minute tour:
 
-- Four sections on an animated section line: Instructions, Dashboard (inputs and results), Executive summary, Methodology and sources.
-- On the Dashboard, the inputs stay fixed on the left while result sections scroll, snap under the header and fade once passed.
-- Page instructions sit in the info button next to each title, and every result has a source and formula tooltip.
-- Style and palette are shared with the [PPA Risk Engine](https://sayalilamne.com/ppa-risk-engine/).
+1. Open **Dashboard**. Results for the 100 MW defaults appear once the pill says *Python engine ready*.
+2. Read the **Weighted decision matrix**. The weights are in the header, and excluded technologies show the rule that removed them.
+3. Switch **Energy mix** to **Capacity** to see the MW behind each share.
+4. Change **Carbon goal** to **24/7 carbon-free** and select **Generate Recommended Mix**. Gas leaves the mix, and hourly matching rises.
+5. Scroll to **Regional comparison** and **Sensitivity**, then open **Executive summary** for the one-page brief.
+
+To run it on your computer:
+
+```bash
+python3 -m http.server 8765      # then open http://localhost:8765
+```
+
+```bash
+pip install pytest
+pytest                           # 65 tests
+```
+
+## 10. Future roadmap
+
+1. Full 8,760-hour simulation with regional weather years and RTO hourly grid carbon
+2. A least-cost optimizer (linear program) alongside the weighted matrix, to compare the two
+3. Phased load growth and partial utilization
+4. Run the refresh scripts against the live NREL, EIA and EPA sources, and refresh the data yearly
+5. Transmission, land and tariff costs, and a contract (PPA vs build) view linked to the [PPA Risk Engine](https://sayalilamne.com/ppa-risk-engine/)
+
+---
+
+© Sayali Lamne. Code is shared for review. Please ask before reusing the model.

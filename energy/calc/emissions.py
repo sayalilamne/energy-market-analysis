@@ -47,7 +47,7 @@ def emissions(load: dict, bal: dict, backup_mw: float, grid_intensity: float,
 
 def trajectory(load: dict, bal: dict, backup_mw: float, grid_intensity: float,
                gas_factor: float, iea: dict) -> dict:
-    """Site carbon intensity (lb/MWh consumed) over time vs the IEA net-zero path.
+    """Site carbon intensity (lb/MWh consumed) over time vs an illustrative net-zero path.
 
     On-site combustion stays constant; the grid share decarbonizes at an assumed
     rate a year. Hourly accounting counts unmatched grid hours; annual accounting
