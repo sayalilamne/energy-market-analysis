@@ -19,8 +19,8 @@ def result():
     return run_analysis(dict(BASE))
 
 
-def test_default_is_100_mw():
-    assert A.DEFAULT_IT_MW == 100
+def test_default_is_175_mw():
+    assert A.DEFAULT_IT_MW == 175
 
 
 def test_full_result_shape(result):

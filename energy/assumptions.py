@@ -22,7 +22,9 @@ DISCOUNT_RATE = 0.07
 # The data center draws a flat load equal to IT capacity x PUE in every hour
 # (100% IT utilization). This is the conservative case for sizing supply;
 # real average utilization is lower, so annual energy and cost are upper bounds.
-DEFAULT_IT_MW = 100
+# 175 MW IT x PUE 1.4 = 245 MW facility load: the same 250 MW campus the PPA Risk Engine
+# (sayalilamne/ppa-risk-engine) contracts power for, in CAISO.
+DEFAULT_IT_MW = 175
 IT_UTILIZATION = 1.0
 
 # ---------------------------------------------------------------- technology groups

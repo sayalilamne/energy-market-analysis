@@ -2,18 +2,18 @@
 
 **What should a data center build or contract to power itself, and what does that choice cost in money, carbon and time?**
 
-[![Cover image showing the dashboard: site and criteria on the left; headline results for a 100 MW data center in PJM on the right, including system cost, capital cost, annual and hourly carbon-free share, emissions and interconnection feasibility](docs/images/cover.png)](https://sayalilamne.com/energy-market-analysis/)
+[![Cover image showing the dashboard: site and criteria on the left; headline results for a 175 MW IT data center in CAISO on the right, including system cost, capital cost, annual and hourly carbon-free share, emissions and interconnection feasibility](docs/images/cover.png)](https://sayalilamne.com/energy-market-analysis/)
 
 **[Open the live dashboard →](https://sayalilamne.com/energy-market-analysis/)**
 
-A decision tool for the energy mix of a Bring-Your-Own-Generation (BYOG) data center, 100 MW by default. You set the site and the criteria. A Python engine running in the browser then:
+A decision tool for the energy mix of a Bring-Your-Own-Generation (BYOG) data center. The default is 175 MW of IT load in CAISO, about 245 MW at the meter. That matches the 250 MW campus the [PPA Risk Engine](https://sayalilamne.com/ppa-risk-engine/) buys power for: that model's 250 MW is the hourly peak, while this one draws a flat load. You set the site and the criteria. A Python engine running in the browser then:
 
 - removes the options that cannot work;
 - scores the rest in a weighted decision matrix with visible weights;
 - sizes the mix in megawatts and balances it hour by hour;
 - prices it and compares it across goals, regions and sensitivities.
 
-**The short answer:** for 100 MW of IT load in PJM with balanced goals, the recommended mix is 31% wind, 25% solar, 22% gas and 22% hydro (by energy). It costs **$81.7/MWh** after tax credits and needs **$1.07B** of capital. It is **78% carbon-free over the year but 75% hour by hour**. The same criteria cost **$63/MWh in ERCOT or SPP**.
+**The short answer:** for 175 MW of IT load in CAISO with balanced goals, the recommended mix is 30% geothermal, 23% solar, 17% wind, 16% hydro and 14% gas (by energy). It costs **$79.4/MWh** after tax credits and needs **$1.87B** of capital. It is **86% carbon-free over the year but 82% hour by hour**. The same criteria cost **$63/MWh in ERCOT or SPP**.
 
 > A screening model built on public datasets and stated assumptions, for learning and portfolio use. It is not a site design or investment advice.
 
@@ -108,29 +108,29 @@ Browser (GitHub Pages, static files)
 
 ## 6. Results
 
-Dashboard defaults: 100 MW IT, PUE 1.40, PJM, balanced goal, standard reliability, no carbon mandate.
+Dashboard defaults: 175 MW IT (245 MW facility load), PUE 1.40, CAISO, Sun-belt SW, balanced goal, standard reliability, no carbon mandate.
 
 | Result | Value |
 |---|---|
-| Recommended mix (energy) | Wind 31%, solar 25%, natural gas 22%, hydro 22% |
-| Capacity to build or contract | 160 MW solar, 135 MW wind, 84 MW hydro, 57 MW gas, 14 MW / 56 MWh battery, 161 MW backup |
-| System cost | $90.3/MWh before credits, $81.7/MWh after |
-| Capital cost | $1.07B |
-| Carbon-free share | 78% annual, 75% hourly |
-| Emissions | Scope 1: 108,500 t. Scope 2: 352,100 t location-based, 6,700 t market-based (hourly) |
-| Interconnection | Feasible, but PJM's typical wait uses the whole 5-year window |
+| Recommended mix (energy) | Geothermal 30%, solar 23%, wind 17%, hydro 16%, natural gas 14% |
+| Capacity to build or contract | 208 MW solar, 152 MW wind, 101 MW hydro, 82 MW geothermal, 71 MW gas, 25 MW / 98 MWh battery, 282 MW backup |
+| System cost | $90.9/MWh before credits, $79.4/MWh after |
+| Capital cost | $1.87B |
+| Carbon-free share | 86% annual, 82% hourly |
+| Emissions | Scope 1: 133,000 t. Scope 2: 412,700 t location-based, 10,400 t market-based (hourly) |
+| Interconnection | Feasible, but CAISO's typical wait (about 4.5 years) uses almost the whole 5-year window |
 
 [![Weighted decision matrix: each technology's 0 to 1 score on five weighted criteria, its total score and energy share, with excluded technologies and the reason](docs/images/decision.png)](https://sayalilamne.com/energy-market-analysis/#dashboard)
 
 **What the model shows**
 
-- **Energy share is not capacity.** A 25% solar share needs 160 MW of panels for a 140 MW load, because solar runs at about 22% of its rating in PJM.
-- **Annual and hourly matching diverge.** Midday is fully clean, while nights run on gas. Going to annual net-zero raises cost to $90/MWh; 24/7 raises it to $95/MWh and lifts hourly matching to 94%.
-- **Location matters as much as technology.** ERCOT and SPP reach $63/MWh on strong wind and low prices. CAISO has the highest hourly match (82%) because geothermal is available there.
-- **Financing dominates.** Moving the discount rate from 5% to 9% shifts annual cost by about $31M. Gas price moves it by $5M.
-- **Reliability is a backup cost.** Five nines (2N backup) adds about $11/MWh over standard reliability.
+- **Energy share is not capacity.** A 23% solar share needs 208 MW of panels for a 245 MW load, because solar runs at about 27% of its rating in CAISO.
+- **Annual and hourly matching diverge.** Midday is fully clean, while nights run on gas. Going to annual net-zero raises cost to $85/MWh; 24/7 raises it to $89/MWh and lifts hourly matching to 96%.
+- **Location matters as much as technology.** ERCOT and SPP reach $63/MWh on strong wind and low prices. CAISO costs more ($79/MWh) but has the highest hourly match (82%), because firm geothermal is available there.
+- **Financing dominates.** Moving the discount rate from 5% to 9% shifts annual cost by about $51M, as much as ±20% on technology CapEx. Gas price moves it by $6M.
+- **Reliability is a backup cost.** Five nines (2N backup) adds about $11/MWh over standard reliability ($90.1 against $79.4).
 
-[![Annual vs hourly carbon-free matching: share of each hour's load met by clean energy, by month and hour, fully clean at midday and about half clean at night](docs/images/matching.png)](https://sayalilamne.com/energy-market-analysis/#dashboard)
+[![Annual vs hourly carbon-free matching: share of each hour's load met by clean energy, by month and hour, fully clean at midday and about two-thirds clean at night](docs/images/matching.png)](https://sayalilamne.com/energy-market-analysis/#dashboard)
 
 [![Regional comparison: system cost by RTO on a US map, and the energy mix the decision matrix picks in each RTO](docs/images/regions.png)](https://sayalilamne.com/energy-market-analysis/#dashboard)
 
@@ -179,7 +179,7 @@ The known-answer test also caught a documentation error. An earlier write-up sai
 
 The page loads Python in the browser, which takes a few seconds the first time. A two-minute tour:
 
-1. Open **Dashboard**. Results for the 100 MW defaults appear once the pill says *Python engine ready*.
+1. Open **Dashboard**. Results for the 175 MW CAISO defaults appear once the pill says *Python engine ready*.
 2. Read the **Weighted decision matrix**. The weights are in the header, and excluded technologies show the rule that removed them.
 3. Switch **Energy mix** to **Capacity** to see the MW behind each share.
 4. Change **Carbon goal** to **24/7 carbon-free** and select **Generate Recommended Mix**. Gas leaves the mix, and hourly matching rises.

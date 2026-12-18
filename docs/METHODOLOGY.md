@@ -2,7 +2,7 @@
 
 How the engine turns 14 inputs into a recommended energy mix, with every formula and a worked example. The code lives in `energy/`; the numbers below are pinned by `tests/test_worked_example.py`, so this page fails a test if it drifts from the code.
 
-**Contents:** [How the decision is made](#how-the-decision-is-made) · [Worked example](#worked-example-100-mw-in-pjm-dashboard-defaults) · [Inputs](#inputs)
+**Contents:** [How the decision is made](#how-the-decision-is-made) · [Worked example](#worked-example-175-mw-it-in-caiso-dashboard-defaults) · [Inputs](#inputs)
 
 ## How the decision is made
 
@@ -112,54 +112,58 @@ The engine re-runs itself for:
 
 ---
 
-## Worked example: 100 MW in PJM, dashboard defaults
+## Worked example: 175 MW IT in CAISO, dashboard defaults
+
+The default site is the same campus the [PPA Risk Engine](https://sayalilamne.com/ppa-risk-engine/) contracts power for: about 245 MW at the meter in Southern California. That model calls it a 250 MW campus because it uses the hourly peak; this one draws a flat load.
 
 **Inputs:**
 
 - Balanced goal, standard reliability, no carbon mandate.
-- Mid-Atlantic, PJM, 2 to 5 years to power.
+- Sun-belt SW, CAISO, 2 to 5 years to power.
 - Balanced cost priority, virtual PPA, mixed-fleet grid relationship.
 - Non-island resilience, PUE 1.40.
 
-1. **Load.** 100 MW IT × 1.40 = **140 MW** facility load, which is 140 × 8,760 = **1,226,400 MWh** a year.
+1. **Load.** 175 MW IT × 1.40 = **245 MW** facility load, which is 245 × 8,760 = **2,146,200 MWh** a year.
 2. **Hard constraints.**
    - Coal is never eligible.
-   - Geothermal is removed: there is no developable resource in PJM.
    - Nuclear is removed: about 6 years of lead time exceeds the 5-year window.
-   - Eligible: wind, solar, natural gas and hydro.
+   - Geothermal stays: CAISO is the one market with a developable resource.
+   - Eligible: geothermal, solar, wind, hydro and natural gas.
 3. **Weights.** Balanced baseline (25 / 25 / 25 / 10 / 15). No preference adds weight.
 4. **Scores and shares.**
 
    | Technology | Cost | Carbon | Firm | Speed | Resource | Score | Share |
    |---|---|---|---|---|---|---|---|
-   | Wind (LCOE $53.1) | 0.98 | 1.00 | 0.30 | 0.75 | 0.76 | 0.759 | 31% |
-   | Solar (LCOE $59.5) | 0.87 | 1.00 | 0.15 | 0.85 | 0.79 | 0.709 | 25% |
-   | Natural gas (LCOE $52.0) | 1.00 | 0.01 | 0.80 | 0.80 | 1.00 | 0.682 | 22% |
-   | Hydro (LCOE $141.5) | 0.37 | 1.00 | 0.60 | 0.60 | 0.80 | 0.672 | 22% |
+   | Geothermal (LCOE $77.6) | 0.63 | 1.00 | 0.90 | 0.60 | 1.00 | 0.841 | 30% |
+   | Solar (LCOE $48.5) | 1.00 | 1.00 | 0.15 | 0.85 | 0.96 | 0.767 | 23% |
+   | Wind (LCOE $60.7) | 0.80 | 1.00 | 0.30 | 0.75 | 0.67 | 0.700 | 17% |
+   | Hydro (LCOE $134.2) | 0.36 | 1.00 | 0.60 | 0.60 | 0.84 | 0.677 | 16% |
+   | Natural gas (LCOE $55.1) | 0.88 | 0.00 | 0.80 | 0.80 | 1.00 | 0.650 | 14% |
 
-   - Wind: 0.25×0.98 + 0.25×1.00 + 0.25×0.30 + 0.10×0.75 + 0.15×0.76 = **0.759**.
-   - Gas scores almost 0 on carbon. PJM's grid (824 lb/MWh) is about as carbon-intensive as a gas plant (819 lb/MWh), so gas on site does not cut emissions there.
+   - Wind: 0.25×0.80 + 0.25×1.00 + 0.25×0.30 + 0.10×0.75 + 0.15×0.67 = **0.700**. Its cost score is solar's $48.5 ÷ wind's $60.7, and its resource score is CAISO's 28% wind capacity factor ÷ the best region's 42%.
+   - Geothermal wins on firm capacity (0.90) and carbon even though it costs more than solar or wind.
+   - Gas scores 0 on carbon. CAISO's grid (505 lb/MWh) is already cleaner than a gas plant (819 lb/MWh), so gas on site would add emissions, not cut them.
 5. **Capacity.**
-   - Solar needs 0.252 × 1,226,400 ÷ (8,760 × 0.22) = **160 MW** for a quarter of the energy.
-   - Wind needs **135 MW**, hydro **84 MW** and gas **57 MW**.
-   - The battery is 14 MW / 56 MWh, and backup gensets are 161 MW (N+1).
+   - Solar needs 0.229 × 2,146,200 ÷ (8,760 × 0.27) = **208 MW** for less than a quarter of the energy.
+   - Wind needs **152 MW**, hydro **101 MW**, geothermal **82 MW** (it runs at 90%) and gas **71 MW**.
+   - The battery is 24.5 MW / 98 MWh, and backup gensets are 282 MW (N+1, 115% of load).
 6. **Hourly balance.**
-   - Clean generation is **78%** of annual consumption (annual CFE).
-   - Clean energy used in the same hour is **75%** (hourly CFE).
-   - Gas runs at a 57% capacity factor to fill nights and calm hours.
-   - 2% of consumption comes from the grid; 2% is exported.
+   - Clean generation is **86%** of annual consumption (annual CFE).
+   - Clean energy used in the same hour is **82%** (hourly CFE).
+   - Gas runs at a 55% capacity factor to fill nights and calm hours.
+   - 2% of consumption comes from the grid; 4% is exported.
 7. **Cost.**
-   - System cost is **$90.3/MWh** before credits and **$81.7/MWh** after (hydro's ITC and the battery ITC).
-   - Generation-only LCOE is $73.5/MWh. Backup gensets add $14.1/MWh.
-   - Capital across the portfolio is **$1.07B**.
+   - System cost is **$90.9/MWh** before credits and **$79.4/MWh** after (the ITC on geothermal, hydro and the battery is worth $11.5/MWh).
+   - Generation-only LCOE is $73.8/MWh. Backup gensets add $14.1/MWh.
+   - Capital across the portfolio is **$1.87B**.
 8. **Emissions.**
-   - Scope 1 is **108,500 t** a year (gas plus genset testing).
-   - Location-based Scope 2 is **352,100 t**: (1,226,400 − 284,334 MWh of on-site gas) × 824 ÷ 2,204.62. A virtual PPA is a financial contract, so the clean energy still arrives over the grid; only on-site gas does not, and it is counted in Scope 1 instead.
-   - Market-based Scope 2 is **6,700 t** with hourly matching, and 0 t with annual matching.
-9. **Feasibility.** PJM's typical wait of about 5 years fits the 2-to-5-year window, so the run is **Feasible**. The timing is tight, and the first recommendation says so.
+   - Scope 1 is **133,000 t** a year (gas plus genset testing).
+   - Location-based Scope 2 is **412,700 t**: (2,146,200 − 344,442 MWh of on-site gas) × 505 ÷ 2,204.62. A virtual PPA is a financial contract, so the clean energy still arrives over the grid; only on-site gas does not, and it is counted in Scope 1 instead.
+   - Market-based Scope 2 is **10,400 t** with hourly matching, and 0 t with annual matching.
+9. **Feasibility.** CAISO's typical wait of about 4.5 years fits the 2-to-5-year window, so the run is **Feasible**. The timing is tight, and the first recommendation says to file the interconnection request now.
 10. **Comparisons.**
-    - The same criteria cost $62.8/MWh in ERCOT and $63.1/MWh in SPP, against $81.7 in PJM.
-    - The discount rate is the biggest cost driver: −$15.1M / +$16.1M a year for 5% / 9%.
+    - The same criteria cost $62.8/MWh in ERCOT and $63.1/MWh in SPP, against $79.4 in CAISO. CAISO keeps the highest hourly match (82%).
+    - The discount rate is the biggest cost driver: −$24.7M / +$26.4M a year for 5% / 9%. Technology CapEx ±20% is close behind at ±$25.0M.
 
 ---
 

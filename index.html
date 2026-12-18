@@ -19,8 +19,8 @@
     <div class="wrap">
       <div>
         <h1>Data Center Energy Mix &amp; Infrastructure Strategy&nbsp;- Dashboard</h1>
-        <p class="sub"><span data-size>100</span> MW Bring-Your-Own-Generation data center, U.S. grid</p>
-        <p class="lede">A decision-making tool for the energy team to optimize the energy mix for the BYOG of a <span data-size>100</span>&nbsp;MW data center.</p>
+        <p class="sub"><span data-size>175</span> MW Bring-Your-Own-Generation data center, U.S. grid</p>
+        <p class="lede">A decision-making tool for the energy team to optimize the energy mix for the BYOG of a <span data-size>175</span>&nbsp;MW data center.</p>
       </div>
       <img class="mark" src="img/logo.svg" alt="" width="128" height="128" />
     </div>
@@ -49,7 +49,7 @@
         <h2 id="h-instructions">How to use it</h2>
         <ol class="how">
           <li><h3>Open the dashboard</h3><p>Go to <b>Dashboard</b>. The inputs sit on the left and stay in view while the results scroll on the right. The Generate button unlocks when the pill at the top says <b>Python engine ready</b>.</p></li>
-          <li><h3>Describe the site</h3><p>Set the <b>data center size</b> (100 MW by default) and <b>PUE</b>, then pick the <b>RTO / ISO</b> and geography where it will connect. Each run analyses one fixed capacity.</p></li>
+          <li><h3>Describe the site</h3><p>Set the <b>data center size</b> (175 MW IT by default, about 245 MW of facility load) and <b>PUE</b>, then pick the <b>RTO / ISO</b> and geography where it will connect. Each run analyses one fixed capacity.</p></li>
           <li><h3>Set the goals</h3><p>Choose the primary goal, reliability target, <b>carbon goal</b>, speed to power, PPA willingness, grid relationship and resilience mode.</p></li>
           <li><h3>Generate the mix</h3><p>Click <b>Generate Recommended Mix</b>. <b>Hard constraints</b> remove what cannot work, a <b>weighted decision matrix</b> scores the rest, and the mix is sized in MW, balanced hour by hour and priced.</p></li>
           <li><h3>Explore the results</h3><p>Results cover the <b>decision</b>, <b>mix and hourly matching</b>, a <b>regional comparison</b>, <b>cost trade-offs</b> and <b>sensitivity</b>. Hover any <b>i</b> button to see the source, formula and assumptions behind a number.</p></li>
@@ -58,7 +58,7 @@
       </div>
       <div class="card facts-card">
         <dl class="facts">
-          <div><dt>Site</dt><dd>100 MW IT by default<br />One fixed capacity per run</dd></div>
+          <div><dt>Site</dt><dd>175 MW IT in CAISO by default<br />One fixed capacity per run</dd></div>
           <div><dt>Markets</dt><dd>7 RTOs / ISOs<br />CAISO to ISO-NE</dd></div>
           <div><dt>Technologies</dt><dd>6 generation options<br />plus batteries and backup</dd></div>
           <div><dt>Cost basis</dt><dd>NREL ATB 2024, 7% rate<br />before and after tax credits</dd></div>
@@ -131,8 +131,8 @@
             <fieldset class="control"><legend><span class="n">4</span>Geography <span class="info" tabindex="0" data-tip="Should match the RTO / ISO. The results use the RTO's data; a mismatch is flagged in the recommendations.">i</span></legend>
               <div class="options">
                 <label><input type="radio" name="geography" value="Pacific Northwest">Pacific Northwest</label>
-                <label><input type="radio" name="geography" value="Mid-Atlantic" checked>Mid-Atlantic</label>
-                <label><input type="radio" name="geography" value="Sun-belt SW">Sun-belt SW</label>
+                <label><input type="radio" name="geography" value="Mid-Atlantic">Mid-Atlantic</label>
+                <label><input type="radio" name="geography" value="Sun-belt SW" checked>Sun-belt SW</label>
                 <label><input type="radio" name="geography" value="Texas Plains">Texas Plains</label>
               </div>
             </fieldset>
@@ -164,18 +164,18 @@
 
             <fieldset class="control"><legend><span class="n">8</span>RTO / ISO <span class="info" tabindex="0" data-tip="Sets regional capacity factors (EIA), grid intensity (eGRID), wholesale price, resource availability and the interconnection wait.">i</span></legend>
               <select name="rto" aria-label="RTO / ISO">
-                <option value="CAISO">CAISO</option>
+                <option value="CAISO" selected>CAISO</option>
                 <option value="ERCOT">ERCOT</option>
                 <option value="SPP">SPP</option>
                 <option value="MISO">MISO</option>
-                <option value="PJM" selected>PJM</option>
+                <option value="PJM">PJM</option>
                 <option value="NYISO">NYISO</option>
                 <option value="ISO-NE">ISO-NE</option>
               </select>
             </fieldset>
 
-            <fieldset class="control"><legend><span class="n">9</span>Data center size <span class="info" tabindex="0" data-tip="IT capacity in MW (default 100 MW). Each run analyses one fixed capacity, drawn as a flat load of IT × PUE in every hour. Phased build-out is not modelled.">i</span><output id="size-readout">100 MW</output></legend>
-              <input type="range" name="size_mw" min="50" max="1000" step="25" value="100" id="size-slider" aria-label="Data center IT capacity in MW" />
+            <fieldset class="control"><legend><span class="n">9</span>Data center size <span class="info" tabindex="0" data-tip="IT capacity in MW (default 175 MW: about 245 MW of facility load at PUE 1.4, the same campus as the PPA Risk Engine). Each run analyses one fixed capacity, drawn as a flat load of IT × PUE in every hour. Phased build-out is not modelled.">i</span><output id="size-readout">175 MW</output></legend>
+              <input type="range" name="size_mw" min="50" max="1000" step="25" value="175" id="size-slider" aria-label="Data center IT capacity in MW" />
               <div class="range-marks"><span>50</span><span>500</span><span>1,000</span></div>
             </fieldset>
 
