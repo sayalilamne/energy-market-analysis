@@ -33,7 +33,8 @@ RULES = [
     (lambda i, r: r["feasibility"]["flag"] == "Feasible"
                   and r["feasibility"]["queue_years"] >= r["feasibility"]["horizon_years"] - 0.5,
      lambda i, r: (f"Timeline: the {i['rto']} interconnection wait (about {r['feasibility']['queue_years']:g} years) "
-                   "uses the whole speed-to-power window. File the interconnection request now.")),
+                   f"uses {'the whole' if r['feasibility']['queue_years'] >= r['feasibility']['horizon_years'] else 'almost all of the'} "
+                   "speed-to-power window. File the interconnection request now.")),
     (lambda i, r: i["carbon_goal"] != "24/7 Carbon-free"
                   and r["matching"]["annual_cfe"] - r["matching"]["hourly_cfe"] >= 0.05,
      lambda i, r: (f"Annual vs hourly: the mix matches {_pct(min(1, r['matching']['annual_cfe']))} of consumption over the year "

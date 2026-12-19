@@ -282,10 +282,10 @@ function renderSummary() {
   const gap = Math.min(1, m.annual_cfe) - m.hourly_cfe;
   if (gap >= 0.03) risks.push(`<b>Hourly matching.</b> The mix is ${hi(pct(Math.min(1, m.annual_cfe)))} clean over the year but ${hi(pct(m.hourly_cfe))} hour by hour; if buyers or rules move to 24/7 accounting, Scope 2 rises from ${hi(fmtTons(em.market_annual_tons))} to ${hi(fmtTons(em.market_hourly_tons))}.`);
   const credits = -c.components_per_mwh.credits;
-  if (credits > 0.5) risks.push(`<b>Tax policy.</b> Credits are worth ${hi(`${usd(credits)}/MWh`)} (${pct(credits / c.per_mwh)} of system cost) for eligible storage and firm clean resources.`);
+  if (credits > 0.5) risks.push(`<b>Tax policy.</b> Credits are worth ${hi(`${usd(credits)}/MWh`)} (${pct(credits / c.per_mwh)} of the cost before credits) for eligible storage and firm clean resources.`);
   const cheaper = res.regions.filter((r) => r.feasible && r.rto !== inp.rto).sort((a, b) => a.cost_per_mwh - b.cost_per_mwh)[0];
   if (cheaper && cheaper.cost_per_mwh < c.per_mwh_post) risks.push(`<b>Location.</b> ${cheaper.rto} would cost ${hi(`${usd(cheaper.cost_per_mwh)}/MWh`)} for the same criteria (${pct(cheaper.hourly_cfe)} hourly clean).`);
-  if (res.mix_pct.natural_gas) risks.push(`<b>Fuel.</b> Gas supplies ${hi(pct(res.mix_pct.natural_gas))} of the energy and emits ${hi(fmtTons(em.scope1_tons))} a year on site.`);
+  if (res.mix_pct.natural_gas) risks.push(`<b>Fuel.</b> Gas supplies ${hi(pct(res.mix_pct.natural_gas))} of the energy; on-site emissions (gas plus backup-generator testing) are ${hi(fmtTons(em.scope1_tons))} a year.`);
   risks.push(`<b>Screening estimates.</b> Lead times, queue waits, wholesale prices, the diesel backup cost and the hourly solar and wind shapes are estimates, not a site study.`);
   risks.push(`<b>Hourly matching is somewhat optimistic.</b> It uses one average day per month; real hour-by-hour matching would be lower, especially for wind and solar.`);
   $("#sum-risks").innerHTML = risks.map((r) => `<li>${r}</li>`).join("");
@@ -306,7 +306,7 @@ function renderOverview() {
   sn.classList.remove("blank");
   $("#ov-problem").innerHTML = `A ${inp.size_mw.toLocaleString()} MW AI data center draws about ${L.facility_mw.toFixed(0)} MW every hour. Solar and wind are cheap but variable, firm clean power is costly or slow to build, and a ${inp.rto} grid connection takes about ${f.queue_years} years. The choice locks in cost, carbon and the switch-on date.`;
   $("#ov-target").innerHTML = `Power every hour of load reliably, at the lowest all-in cost that meets the carbon goal, connected within ${speed}.`;
-  $("#ov-solution").innerHTML = `A mix led by ${listNames(top)}, after tax credits: ${hi(pct(Math.min(1, m.annual_cfe)))} clean over the year, ${hi(pct(m.hourly_cfe))} hour by hour, ${f.flag === "Feasible" ? "feasible" : "not feasible"} on the timeline.${cheaper && cheaper.cost_per_mwh < c.per_mwh_post ? ` The same criteria cost ${hi(`${usd(cheaper.cost_per_mwh)}/MWh`)} in ${cheaper.rto}.` : ""} Found by removing what cannot work, scoring the rest openly and checking every hour.`;
+  $("#ov-solution").innerHTML = `The cost after tax credits of a mix led by ${listNames(top)}: ${hi(pct(Math.min(1, m.annual_cfe)))} clean over the year, ${hi(pct(m.hourly_cfe))} hour by hour, ${f.flag === "Feasible" ? "feasible" : "not feasible"} on the timeline.${cheaper && cheaper.cost_per_mwh < c.per_mwh_post ? ` The same criteria cost ${hi(`${usd(cheaper.cost_per_mwh)}/MWh`)} in ${cheaper.rto}.` : ""} Found by removing what cannot work, scoring the rest openly and checking every hour.`;
 }
 
 // ------------------------------------------------------------------ render: recommendation & delivery
@@ -413,7 +413,7 @@ function renderDelivery() {
   const credits = -c.components_per_mwh.credits;
   if (credits > 0.5) watch.push(`<b>Tax credits.</b> Worth ${hi(`${usd(credits)}/MWh`)} here, for eligible storage and firm clean supply; new wind and solar get none under the 2025 law. Recheck eligibility before signing.`);
   if (Math.min(1, m.annual_cfe) - m.hourly_cfe >= 0.03) watch.push(`<b>Carbon accounting rules.</b> The GHG Protocol is revising Scope 2 toward hourly matching. Hourly, market-based Scope 2 is ${hi(fmtTons(em.market_hourly_tons))} a year against ${hi(fmtTons(em.market_annual_tons))} annually matched.`);
-  if (gas) watch.push(`<b>Gas.</b> Fuel supply and air permits for ${mw("natural_gas")} of on-site gas, which emits ${hi(fmtTons(em.scope1_tons))} a year with backup testing.`);
+  if (gas) watch.push(`<b>Gas.</b> Fuel supply and air permits for ${mw("natural_gas")} of on-site gas. On-site emissions, gas plus backup-generator testing, are ${hi(fmtTons(em.scope1_tons))} a year.`);
   $("#dl-watch").innerHTML = watch.map((w) => `<li>${w}</li>`).join("");
 
   // What it would take: owners, mechanism, time, dependencies
