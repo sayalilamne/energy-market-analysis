@@ -90,7 +90,7 @@ Refresh scripts for the fetched datasets are in `scripts/`, with steps in [scrip
 
 ```
 Browser (GitHub Pages, static files)
- ├─ index.html, css/            four pages: Instructions, Dashboard, Executive summary, Methodology
+ ├─ index.html, css/            five pages: Overview, Dashboard, Executive summary, Recommendation & delivery, Methodology
  ├─ js/pyodide-runner.js        loads Python 3.12 (Pyodide) and mounts energy/ and data/
  ├─ js/main.js                  reads inputs, calls run_analysis(), writes text and tables
  ├─ js/charts.js                draws 14 Plotly charts from the engine's numbers
@@ -145,7 +145,7 @@ Dashboard defaults: 175 MW IT (245 MW facility load), PUE 1.40, CAISO, Sun-belt 
 | Emissions accounting | No double counting of gas between Scope 1 and 2; hourly market-based ≥ annual; magnitudes in range |
 | End to end | Result shape, regional and sensitivity outputs, every dataset documents its source and units, and the browser loader lists every engine and data file |
 
-**65 tests** run on every push (GitHub Actions), with a parse check of the JavaScript.
+**66 tests** run on every push (GitHub Actions), with a parse check of the JavaScript.
 
 To confirm the tests have teeth, I planted six bugs one at a time. Each one failed tests:
 
@@ -183,7 +183,7 @@ The page loads Python in the browser, which takes a few seconds the first time. 
 2. Read the **Weighted decision matrix**. The weights are in the header, and excluded technologies show the rule that removed them.
 3. Switch **Energy mix** to **Capacity** to see the MW behind each share.
 4. Change **Carbon goal** to **24/7 carbon-free** and select **Generate Recommended Mix**. Gas leaves the mix, and hourly matching rises.
-5. Scroll to **Regional comparison** and **Sensitivity**, then open **Executive summary** for the one-page brief.
+5. Scroll to **Regional comparison** and **Sensitivity**, then open **Executive summary** for the one-page brief and **Recommendation & delivery** for the options, owners, timelines and dependencies.
 
 To run it on your computer:
 
@@ -193,7 +193,7 @@ python3 -m http.server 8765      # then open http://localhost:8765
 
 ```bash
 pip install pytest
-pytest                           # 65 tests
+pytest                           # 66 tests
 ```
 
 ## 10. Future roadmap

@@ -20,7 +20,7 @@
       <div>
         <h1>Data Center Energy Mix &amp; Infrastructure Strategy&nbsp;- Dashboard</h1>
         <p class="sub"><span data-size>175</span> MW Bring-Your-Own-Generation data center, U.S. grid</p>
-        <p class="lede">A decision-making tool for the energy team to optimize the energy mix for the BYOG of a <span data-size>175</span>&nbsp;MW data center.</p>
+        <p class="lede"><b>A screening tool for data-center energy and site-selection teams</b> to choose what a <span data-size>175</span>&nbsp;MW data center should build or contract for power: the mix, its cost, how clean it is hour by hour, and whether it can connect in time.</p>
       </div>
       <img class="mark" src="img/logo.svg" alt="" width="128" height="128" />
     </div>
@@ -43,17 +43,23 @@
 <div class="wrap">
   <main id="main">
 
-    <!-- ================= 1. INSTRUCTIONS ================= -->
-    <section class="page" id="page-instructions" aria-labelledby="h-instructions">
+    <!-- ================= 1. OVERVIEW ================= -->
+    <section class="page" id="page-overview" aria-labelledby="h-overview">
+      <h2 class="visually-hidden" id="h-overview">Overview: problem, target and solution</h2>
+      <div class="grid g-3 ov-grid" id="ov-cards">
+        <div class="card ov"><div class="ov-head"><span data-icon="problem" data-badge></span><small>The problem</small></div><div class="num blank" id="ov-problem-num">…</div><p id="ov-problem">A large data center needs power every hour. Solar and wind are cheap but variable, firm clean power is costly or slow to build, and grid connections take years.</p></div>
+        <div class="card ov"><div class="ov-head"><span data-icon="target" data-badge></span><small>The target</small></div><div class="num">24/7</div><p id="ov-target">Power every hour of load reliably, at the lowest all-in cost that meets the carbon goal, connected in time.</p></div>
+        <div class="card ov"><div class="ov-head"><span data-icon="answer" data-badge></span><small>The solution</small></div><div class="num blank" id="ov-solution-num">…</div><p id="ov-solution">Remove what cannot work, score the rest openly, size the mix in MW and check it hour by hour. Results appear once the Python engine is ready.</p></div>
+      </div>
       <div class="card how-card">
-        <h2 id="h-instructions">How to use it</h2>
+        <h2>How to use it</h2>
         <ol class="how">
           <li><h3>Open the dashboard</h3><p>Go to <b>Dashboard</b>. The inputs sit on the left and stay in view while the results scroll on the right. The Generate button unlocks when the pill at the top says <b>Python engine ready</b>.</p></li>
           <li><h3>Describe the site</h3><p>Set the <b>data center size</b> (175 MW IT by default, about 245 MW of facility load) and <b>PUE</b>, then pick the <b>RTO / ISO</b> and geography where it will connect. Each run analyses one fixed capacity.</p></li>
           <li><h3>Set the goals</h3><p>Choose the primary goal, reliability target, <b>carbon goal</b>, speed to power, PPA willingness, grid relationship and resilience mode.</p></li>
           <li><h3>Generate the mix</h3><p>Click <b>Generate Recommended Mix</b>. <b>Hard constraints</b> remove what cannot work, a <b>weighted decision matrix</b> scores the rest, and the mix is sized in MW, balanced hour by hour and priced.</p></li>
           <li><h3>Explore the results</h3><p>Results cover the <b>decision</b>, <b>mix and hourly matching</b>, a <b>regional comparison</b>, <b>cost trade-offs</b> and <b>sensitivity</b>. Hover any <b>i</b> button to see the source, formula and assumptions behind a number.</p></li>
-          <li><h3>Share the decision</h3><p>The <b>Executive summary</b> turns the current run into a one-page brief. <b>Methodology &amp; sources</b> lists every formula, dataset and limitation.</p></li>
+          <li><h3>Share the decision</h3><p>The <b>Executive summary</b> turns the current run into a one-page brief. <b>Recommendation &amp; delivery</b> sets out the options and what implementing the choice would take: owners, timelines and dependencies.</p></li>
         </ol>
       </div>
       <div class="card facts-card">
@@ -81,7 +87,7 @@
         </div>
       </div>
       <div class="card docs-card">
-        <h2>Read more</h2><p class="sub">Find out more about the methodology, the data and a related project.</p>
+        <h2>Read full analysis</h2><p class="sub">The code, the methodology and a related project.</p>
         <div class="doc-links">
           <a href="https://github.com/sayalilamne/energy-market-analysis" target="_blank" rel="noopener"><b><span class="t">GitHub</span>&#8288;<span class="arr" aria-hidden="true">↗</span></b><span class="d">Find out more about the methodology, data sources and assumptions</span></a>
           <a href="#method"><b><span class="t">Methodology &amp; sources</span>&#8288;<span class="arr" aria-hidden="true">→</span></b><span class="d">How each result is calculated, and its limits</span></a>
@@ -243,7 +249,7 @@
               <p class="callout" id="fixed-note"></p>
             </div>
 
-            <div class="group"><span class="eyebrow">Decision</span></div>
+            <div class="group"><span class="eyebrow"><span data-icon="scale"></span>Decision</span></div>
             <div class="grid g-2">
               <div class="card span-2">
                 <h2>Weighted decision matrix <span class="info" tabindex="0" data-tip="Each eligible technology is scored 0 to 1 on five criteria. Score = Σ weight × criterion score (× grid-relationship multiplier). Energy share ∝ score³, and shares under 5% are dropped.">i</span></h2>
@@ -262,7 +268,7 @@
               </div>
             </div>
 
-            <div class="group"><span class="eyebrow">Mix &amp; matching</span></div>
+            <div class="group"><span class="eyebrow"><span data-icon="sun"></span>Mix &amp; matching</span></div>
             <div class="grid g-2">
               <div class="card">
                 <div class="card-head"><div><h2>Energy mix</h2><p class="sub" id="mix-sub">Share of annual energy by technology</p></div>
@@ -292,7 +298,7 @@
               </div>
             </div>
 
-            <div class="group"><span class="eyebrow">Regional comparison</span></div>
+            <div class="group"><span class="eyebrow"><span data-icon="pin"></span>Regional comparison</span></div>
             <div class="grid g-2">
               <div class="card">
                 <h2>System cost by region</h2><p class="sub">The same criteria run in each RTO / ISO, $/MWh after credits</p>
@@ -310,7 +316,7 @@
               </div>
             </div>
 
-            <div class="group"><span class="eyebrow">Cost &amp; trade-offs</span></div>
+            <div class="group"><span class="eyebrow"><span data-icon="cost"></span>Cost &amp; trade-offs</span></div>
             <div class="grid g-2">
               <div class="card">
                 <div class="card-head"><div><h2>Cost of supply</h2><p class="sub">$/MWh consumed, by component</p></div>
@@ -336,7 +342,7 @@
               </div>
             </div>
 
-            <div class="group"><span class="eyebrow">Sensitivity</span></div>
+            <div class="group"><span class="eyebrow"><span data-icon="inputs"></span>Sensitivity</span></div>
             <div class="grid g-2">
               <div class="card span-2">
                 <h2>What moves the annual cost</h2><p class="sub" id="tornado-sub">Change in annual cost after credits when one driver moves, with the portfolio held fixed</p>
@@ -377,22 +383,22 @@
         <div class="lead-grid">
           <div class="card reco" id="reco"></div>
           <div class="card">
-            <h2>The criteria behind it</h2><p class="sub">Set on the Dashboard</p>
+            <h2><span data-icon="inputs"></span>The criteria behind it</h2><p class="sub">Set on the Dashboard</p>
             <div class="table-wrap"><table id="sum-inputs"></table></div>
           </div>
         </div>
         <div class="stack">
           <div class="card">
-            <h2>Headline results</h2><p class="sub">For the current criteria</p>
+            <h2><span data-icon="summary"></span>Headline results</h2><p class="sub">For the current criteria</p>
             <div class="tiles" id="sum-tiles"></div>
           </div>
           <div class="grid g-2">
             <div class="card">
-              <h2>Next steps</h2><p class="sub">Strategic recommendations for this configuration</p>
+              <h2><span data-icon="options"></span>Next steps</h2><p class="sub">Strategic recommendations for this configuration</p>
               <ol class="rec-list" id="sum-recs"></ol>
             </div>
             <div class="card">
-              <h2>Watch-outs</h2><p class="sub">What could make the recommendation wrong</p>
+              <h2><span data-icon="risk"></span>Watch-outs</h2><p class="sub">What could make the recommendation wrong</p>
               <ul class="rec-list" id="sum-risks"></ul>
             </div>
           </div>
@@ -400,7 +406,40 @@
       </div>
     </section>
 
-    <!-- ================= 4. METHODOLOGY ================= -->
+    <!-- ================= 4. RECOMMENDATION & DELIVERY ================= -->
+    <section class="page" id="page-delivery" aria-labelledby="h-delivery">
+      <div class="page-head">
+        <div class="eyebrow">Recommendation &amp; delivery</div>
+        <h2 class="page-title" id="h-delivery"><span id="dl-title">What it would take to deliver the recommended mix</span><span class="info title-info" tabindex="0" role="note" aria-label="A one-page decision memo for the data-center team, then what implementing it would take: owners, timelines and dependencies. It follows the latest run on the Dashboard." data-tip="A one-page decision memo for the data-center team, then what implementing it would take: owners, timelines and dependencies. It follows the latest run on the Dashboard."></span></h2>
+      </div>
+      <div class="card empty" id="dl-empty">
+        <h2>No results yet</h2>
+        <p class="note">The memo is written from the latest run. It fills in as soon as the Python engine is ready.</p>
+        <button class="btn primary" data-go="dashboard">Open the dashboard <span class="arr" aria-hidden="true">→</span></button>
+      </div>
+      <div id="dl-body" class="hidden stack">
+        <div class="card memo">
+          <h3><span data-icon="memo"></span>Decision memo</h3>
+          <dl class="memo-dl" id="dl-memo"></dl>
+          <h3 class="gap-sm"><span data-icon="options"></span>Options</h3>
+          <p class="sub">Each option is a full re-run of the engine with one choice changed.</p>
+          <div class="table-wrap"><table class="opt-table" id="dl-options"></table></div>
+          <div class="rec-box">
+            <h3><span data-icon="recommend"></span>Recommendation</h3>
+            <p id="dl-rec"></p>
+          </div>
+          <h3 class="gap-sm"><span data-icon="risk"></span>What to watch</h3>
+          <ul class="rec-list watch" id="dl-watch"></ul>
+        </div>
+        <div class="card">
+          <h3><span data-icon="owners"></span>What it would take</h3>
+          <p class="sub">Who owns each workstream, how it gets done, how long it takes and what it depends on. Owners are typical roles, and times are the model's illustrative screening values.</p>
+          <div class="table-wrap"><table class="owners" id="dl-owners"></table></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ================= 5. METHODOLOGY ================= -->
     <section class="page" id="page-method" aria-labelledby="h-method">
       <div class="page-head">
         <div class="eyebrow">Methodology and sources</div>

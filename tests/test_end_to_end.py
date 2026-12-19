@@ -43,6 +43,14 @@ def test_regions_cover_all_rtos(result):
     assert pjm["cost_per_mwh"] == pytest.approx(result["costs"]["per_mwh_post"])
 
 
+def test_delivery_plan_inputs(result):
+    # The Recommendation & delivery page reads build times and each region's queue wait
+    from energy.decision.feasibility import TYPICAL_QUEUE_YEARS
+    assert all(t in result["lead_time_years"] for t in result["mix_pct"])
+    for r in result["regions"]:
+        assert r["queue_years"] == TYPICAL_QUEUE_YEARS[r["rto"]]
+
+
 def test_tornado_brackets_the_base(result):
     base = result["sensitivity"]["base_annual_usd"]
     for row in result["sensitivity"]["tornado"]:

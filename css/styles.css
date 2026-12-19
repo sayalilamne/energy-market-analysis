@@ -66,7 +66,7 @@ h3 { font-weight: 600; font-size: 18px; line-height: 1.25; color: var(--ink); }
 .hero .mark { flex: none; width: clamp(120px, 15vw, 210px); height: auto; }
 .hero .wrap > div > *, .hero .mark { animation: cine 1.4s cubic-bezier(0.16, 1, 0.3, 1) backwards; }
 .hero .sub { font-weight: 600; font-size: clamp(17px, 1.55vw, 23px); color: #2e2e2e; margin-top: clamp(18px, 3vh, 30px); animation-delay: 0.15s; }
-.hero .lede { font-size: clamp(17px, 1.45vw, 22px); max-width: 34em; margin-top: 12px; animation-delay: 0.3s; }
+.hero .lede { font-size: clamp(17px, 1.45vw, 22px); max-width: 32em; margin-top: 12px; animation-delay: 0.3s; }
 .full .lift { grid-template-rows: 0fr; }
 .full .hero { opacity: 0; transform: translateY(-60px); }
 
@@ -307,6 +307,39 @@ td .key, .checks .key { display: inline-block; width: 9px; height: 9px; border-r
 
 /* ---------- Responsive ---------- */
 /* Body text is 14px on laptops; one step up on large monitors */
+/* ---------- Line icons: small grey marks that label key sections (same set and style as the grid-battery-dispatch dashboard) ---------- */
+.ico { width: 1.05em; height: 1.05em; vertical-align: -0.14em; margin-right: 0.42em; color: #6f6b66; flex: none; }
+h2 .ico { width: 0.9em; height: 0.9em; vertical-align: -0.08em; }
+.ico-badge { display: inline-grid; place-items: center; width: 36px; height: 36px; border-radius: 50%; background: #f3f1ed; border: 1px solid var(--hairline); color: #55524e; flex: none; }
+.ico-badge .ico { width: 20px; height: 20px; margin: 0; vertical-align: 0; color: inherit; }
+.tile .label .ico { width: 20px; height: 20px; margin-right: 2px; }
+.group .eyebrow .ico { width: 17px; height: 17px; vertical-align: -3px; margin-right: 7px; }
+.hero .lede b { font-weight: 600; color: var(--ink); }
+.visually-hidden { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+
+/* ---------- Overview: problem, target, solution ---------- */
+.g-3 { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.ov-grid { margin-bottom: clamp(18px, 2.4vw, 28px); }
+.ov-head { display: flex; align-items: center; gap: 10px; }
+.card.ov small { font: 600 12.5px var(--data); letter-spacing: 0.06em; text-transform: uppercase; color: var(--mute); }
+.card.ov .num { font: 700 clamp(28px, 2.6vw, 40px)/1.1 var(--text-font); letter-spacing: -0.02em; color: var(--accent-ink); margin: 8px 0 12px; font-feature-settings: "lnum", "tnum"; white-space: nowrap; }
+.card.ov .num i { font: 400 13px var(--data); font-style: normal; letter-spacing: 0; color: var(--mute); margin-left: 5px; }
+.card.ov .num.blank { color: #c9c5bf; }
+
+/* ---------- Recommendation & delivery ---------- */
+.gap-sm { margin-top: 26px; }
+.memo-dl { display: grid; grid-template-columns: 9em 1fr; gap: 10px 24px; margin-top: 16px; }
+.memo-dl dt { font: 600 13px/1.6 var(--data); color: var(--mute); }
+.memo-dl dd { margin: 0; }
+.memo .sub + .table-wrap { margin-top: 10px; }
+table.opt-table th[scope="row"], table.owners th[scope="row"] { color: var(--ink); font: 600 14px/1.45 var(--data); white-space: normal; border-bottom: 1px solid var(--line); padding: 10px 14px 10px 0; vertical-align: top; min-width: 11em; }
+table.opt-table td, table.owners td { white-space: normal; }
+table.opt-table tr:last-child th[scope="row"], table.owners tr:last-child th[scope="row"] { border-bottom: 0; }
+table.owners { min-width: 860px; }
+.rec-box { margin-top: 22px; padding: 18px 20px; border-radius: 10px; background: var(--blue-wash); }
+.rec-box p { margin-top: 6px; }
+.watch { margin-top: 10px; }
+
 @media (min-width: 1600px) { body { font-size: 15px; } }
 @media (max-width: 1100px) {
   .lead-grid, .g-side { grid-template-columns: minmax(0, 1fr); }
@@ -318,7 +351,8 @@ td .key, .checks .key { display: inline-block; width: 9px; height: 9px; border-r
   .hero .wrap { flex-direction: column-reverse; }
   .hero .mark { width: 84px; }
   .how { grid-template-columns: 1fr 1fr; }
-  .g-2 { grid-template-columns: minmax(0, 1fr); }
+  .g-2, .g-3 { grid-template-columns: minmax(0, 1fr); }
+  .memo-dl { grid-template-columns: 1fr; }
   .span-2 { grid-column: auto; }
   .bar { position: static; }
   .bar::after, .bar .spacer, .bar-ctx { display: none; }

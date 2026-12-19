@@ -94,7 +94,8 @@ def _regions(inputs, data):
                      "grid_intensity": data["egrid_2022"][rto],
                      "grid_cf_share": data["rto_hourly_sample"].get(rto, {}).get("avg_cf_share"),
                      "grid_price": data["grid_prices"][rto],
-                     "feasible": r["feasibility"]["flag"] == "Feasible"})
+                     "feasible": r["feasibility"]["flag"] == "Feasible",
+                     "queue_years": r["feasibility"]["queue_years"]})
     return rows
 
 
@@ -171,6 +172,8 @@ def run_analysis(inputs: dict) -> dict:
     res["resilience_options"] = _resilience_options(inputs, data)
     res["credits"] = {t: v for t, v in data["ira_incentives"].items()}
     res["data_meta"] = {name: D.meta(name) for name in D.DATASETS}
+    # Build times for the delivery plan (illustrative screening values from assumptions.py)
+    res["lead_time_years"] = dict(A.LEAD_TIME_YEARS)
     res["recommendations"] = top_five(inputs, res)
     res["tooltips"] = TOOLTIPS
     return res
