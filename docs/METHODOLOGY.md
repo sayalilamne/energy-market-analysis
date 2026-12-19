@@ -110,6 +110,15 @@ The engine re-runs itself for:
 - each island-mode duration;
 - low and high values of gas price, technology CapEx, discount rate, grid price, wind and solar output, and PUE. For these, the built portfolio is held fixed (tornado).
 
+### 8. Recommendation and delivery
+
+The Recommendation & delivery page reads only the engine's results. It adds no new calculation.
+
+- **Options** are re-runs: the selected goal; the cheapest other primary goal; 24/7 carbon-free (or annual net-zero if 24/7 is already selected); the cheapest feasible other RTO.
+- **Time to deliver** = max(the RTO's typical interconnection wait, the longest lead time in the option's mix). Both are illustrative screening values (`decision/feasibility.py`, `assumptions.LEAD_TIME_YEARS`).
+- **Order of delivery** is longest-lead first: interconnection, then firm clean supply (nuclear, geothermal, hydro), then solar and wind, then on-site gas, battery and backup.
+- **Owners and dependencies** are typical roles, not a staffing plan.
+
 ---
 
 ## Worked example: 175 MW IT in CAISO, dashboard defaults

@@ -32,6 +32,8 @@ The trade-offs pull against each other:
 
 The dashboard answers: given my goals and constraints, which mix should I start from, how big is it in MW, what does it cost, how clean is it hour by hour, and where else would it work better?
 
+[![Overview cards: the problem (2.15 TWh a year to supply), the target (every hour, 24/7) and the solution ($79.4/MWh after tax credits, 86% clean over the year and 82% hour by hour)](docs/images/overview.png)](https://sayalilamne.com/energy-market-analysis/#overview)
+
 ## 2. Use case
 
 | Who | What they use it for |
@@ -39,7 +41,7 @@ The dashboard answers: given my goals and constraints, which mix should I start 
 | Data center energy and site-selection teams | A first-pass mix and cost for a candidate site, and how it changes by region |
 | Sustainability leads | The gap between annual and hourly carbon-free claims, and Scope 1 and 2 under each |
 | Procurement teams | How much capacity to contract, and which drivers (financing, CapEx, gas price) move cost most |
-| Program managers and executives | A one-page executive summary with recommendations and watch-outs |
+| Program managers and executives | A one-page executive summary, and a decision memo with options, owners, timelines and dependencies |
 
 ## 3. Methodology
 
@@ -63,6 +65,7 @@ The engine runs in this order:
    - Scope 1.
    - Scope 2, location-based and market-based.
 7. **Comparisons.** The engine re-runs itself for every primary goal, every RTO, each reliability and carbon target, each island-mode duration, and low and high values of six cost drivers.
+8. **Delivery view.** The Recommendation & delivery page turns the run into a decision memo. Its four options are engine re-runs: recommended, lowest cost, cleanest (24/7) and the cheapest other region. Delivery time is the longer of the RTO's interconnection wait and the slowest build in the mix. Owners are typical roles; times are the model's illustrative screening values.
 
 Every formula, both weight tables and a step-by-step worked example are in **[docs/METHODOLOGY.md](docs/METHODOLOGY.md)**.
 
@@ -117,8 +120,8 @@ Dashboard defaults: 175 MW IT (245 MW facility load), PUE 1.40, CAISO, Sun-belt 
 | System cost | $90.9/MWh before credits, $79.4/MWh after |
 | Capital cost | $1.87B |
 | Carbon-free share | 86% annual, 82% hourly |
-| Emissions | Scope 1: 133,000 t. Scope 2: 412,700 t location-based, 10,400 t market-based (hourly) |
-| Interconnection | Feasible, but CAISO's typical wait (about 4.5 years) uses almost the whole 5-year window |
+| Emissions | Scope 1: 133,000 t (on-site gas plus backup-generator testing). Scope 2: 412,700 t location-based, 10,400 t market-based (hourly) |
+| Interconnection | Feasible, but CAISO's typical wait (about 4.5 years) uses almost all of the 5-year window |
 
 [![Weighted decision matrix: each technology's 0 to 1 score on five weighted criteria, its total score and energy share, with excluded technologies and the reason](docs/images/decision.png)](https://sayalilamne.com/energy-market-analysis/#dashboard)
 
@@ -133,6 +136,10 @@ Dashboard defaults: 175 MW IT (245 MW facility load), PUE 1.40, CAISO, Sun-belt 
 [![Annual vs hourly carbon-free matching: share of each hour's load met by clean energy, by month and hour, fully clean at midday and about two-thirds clean at night](docs/images/matching.png)](https://sayalilamne.com/energy-market-analysis/#dashboard)
 
 [![Regional comparison: system cost by RTO on a US map, and the energy mix the decision matrix picks in each RTO](docs/images/regions.png)](https://sayalilamne.com/energy-market-analysis/#dashboard)
+
+**From result to delivery.** The Recommendation & delivery page compares four options, each a re-run of the engine. The recommended mix costs $79.4/MWh. The lowest-cost goal saves $4/MWh but adds 84,000 t a year. 24/7 carbon-free costs $9.3/MWh more and cuts emissions by 83%. Moving to ERCOT costs $62.8/MWh, but hourly matching falls to 72%. The critical path is CAISO's interconnection queue, about 4.5 years, so the plan files first and contracts the slow, firm clean supply next.
+
+[![Recommendation & delivery: four options with cost, hourly clean share, emissions, time to deliver and main risk, and the recommendation to deliver option 1 longest-lead first](docs/images/delivery.png)](https://sayalilamne.com/energy-market-analysis/#delivery)
 
 ## 7. Validation
 
@@ -179,7 +186,7 @@ The known-answer test also caught a documentation error. An earlier write-up sai
 
 The page loads Python in the browser, which takes a few seconds the first time. A two-minute tour:
 
-1. Open **Dashboard**. Results for the 175 MW CAISO defaults appear once the pill says *Python engine ready*.
+1. Start on the **Overview** for the problem, target and solution, then open **Dashboard**. Results for the 175 MW CAISO defaults appear once the pill says *Python engine ready*.
 2. Read the **Weighted decision matrix**. The weights are in the header, and excluded technologies show the rule that removed them.
 3. Switch **Energy mix** to **Capacity** to see the MW behind each share.
 4. Change **Carbon goal** to **24/7 carbon-free** and select **Generate Recommended Mix**. Gas leaves the mix, and hourly matching rises.
